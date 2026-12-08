@@ -20,14 +20,16 @@ Levels follow `docs/level-format.md` (build them with `npm run editor`), checked
 - Level lines are walls: the ball bounces off them.
 
 ## Cannon and bucket
-- The cannon slides along its rail (`cannonSweep`, `cannonSpeed`; set `cannonSweep: 0` for a fixed cannon).
-  Aim with the mouse; time the shot.
-- The bucket (Gura's paint bucket, `assets/bucket-red.png`) moves along the bottom: catch the ball for a free ball.
+- The launcher is Gura's paint bucket (`assets/bucket-red.png`). It slides along the shelf at the top
+  (`cannonSweep`, `cannonSpeed`; `cannonSweep: 0` = fixed), tips toward the aim and throws the paint ball.
+  The paint in its mouth shows the ball's colour.
+- A paint tray moves along the bottom: catch the ball in it for a free ball.
 
 ## Look
+- The board is a wall, colour `#ddd6cd`. Paint thrown at it stays: blots, spatter and drips running down.
 - Most pegs sit matte. Targets and bonus pegs glow, and any peg that is pulling or pushing the ball lights up
   (a faint tether for pull, a ripple for push).
-- Every hit explodes: shockwave, flash, colour shards, white sparks and a paint splash that stays on the board.
+- Every hit explodes: shockwave, flash, colour shards, light sparks and a paint splash that stays on the wall.
   Targets, bonus pegs and combo hits explode bigger.
 
 ## Peg types
