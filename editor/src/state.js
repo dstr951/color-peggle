@@ -1,6 +1,7 @@
 // Editor state: the level being edited, selection, tool, undo/redo and autosave.
 // Mutate the level only through change() / record(), so undo and autosave stay in sync.
 
+import { describeChange } from './changelog.js';
 import { schemaErrors, validate } from './io.js';
 
 const STORAGE_KEY = 'color-peggle-editor';
@@ -20,8 +21,12 @@ export const state = {
   errors: [], // validate() result for the current level
 };
 
-const undoStack = [];
-const redoStack = [];
+// History: every version of the level, oldest first, and the one being shown. Undo and redo
+// move `position`; a new edit drops the versions after it. Each entry is
+// { json, label, time }, where label describes the edit that produced it.
+let history = [];
+let position = 0;
+let version = 0; // bumped on every history change, so views can tell when to redraw
 const listeners = new Set();
 
 export const subscribe = (fn) => listeners.add(fn);
@@ -33,46 +38,60 @@ export function emit() {
 }
 
 export const snapshot = () => JSON.stringify(state.level);
-export const canUndo = () => undoStack.length > 0;
-export const canRedo = () => redoStack.length > 0;
+export const canUndo = () => position > 0;
+export const canRedo = () => position < history.length - 1;
 
-/** Records an undo step from a snapshot taken before the level was changed. */
-export function record(before) {
-  if (before !== snapshot()) {
-    undoStack.push(before);
-    if (undoStack.length > MAX_UNDO) undoStack.shift();
-    redoStack.length = 0;
+/** The change log, oldest first, the index of the version being shown, and a change counter. */
+export const getHistory = () => ({ entries: history, position, version });
+
+/** Starts a new history whose only entry is the current level. */
+function resetHistory(label) {
+  history = [{ json: snapshot(), label, time: Date.now() }];
+  position = 0;
+  version++;
+}
+resetHistory('New level');
+
+/**
+ * Records an undo step from a snapshot taken before the level was changed.
+ * `label` describes the edit; without one it is worked out from the difference.
+ */
+export function record(before, label) {
+  const after = snapshot();
+  if (before !== after) {
+    label ??= describeChange(JSON.parse(before), state.level);
+    history.splice(position + 1);
+    history.push({ json: after, label, time: Date.now() });
+    if (history.length > MAX_UNDO + 1) history.shift();
+    position = history.length - 1;
+    version++;
     save();
   }
   emit();
 }
 
 /** Applies fn(level) as one undoable step. */
-export function change(fn) {
+export function change(fn, label) {
   const before = snapshot();
   fn(state.level);
-  record(before);
+  record(before, label);
 }
 
-function restore(json) {
-  state.level = JSON.parse(json);
+/** Shows the version at `index` in the history (undo / redo by any number of steps). */
+export function goTo(index) {
+  if (index < 0 || index >= history.length || index === position) return;
+  position = index;
+  version++;
+  state.level = JSON.parse(history[index].json);
   const s = state.selection;
   if (s && !state.level[s.kind][s.index]) state.selection = null;
+  state.pendingLine = null;
   save();
   emit();
 }
 
-export function undo() {
-  if (!undoStack.length) return;
-  redoStack.push(snapshot());
-  restore(undoStack.pop());
-}
-
-export function redo() {
-  if (!redoStack.length) return;
-  undoStack.push(snapshot());
-  restore(redoStack.pop());
-}
+export const undo = () => goTo(position - 1);
+export const redo = () => goTo(position + 1);
 
 export function select(selection) {
   state.selection = selection;
@@ -86,13 +105,13 @@ export function setTool(tool) {
 }
 
 /** Replaces the whole level (New / Open). Undoable. */
-export function replaceLevel(level, fileName) {
+export function replaceLevel(level, fileName, label) {
   const before = snapshot();
   state.level = level;
   state.fileName = fileName;
   state.selection = null;
   state.pendingLine = null;
-  record(before);
+  record(before, label);
   save();
 }
 
@@ -169,6 +188,7 @@ export function loadAutosave() {
     if (data && schemaErrors(data.level).length === 0) {
       state.level = data.level;
       state.fileName = data.fileName || 'level.json';
+      resetHistory('Restored last session');
     }
   } catch {
     // Ignore a corrupt autosave and start with a new level.

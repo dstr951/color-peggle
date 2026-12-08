@@ -1,5 +1,6 @@
 import './style.css';
 import { download, formatLevel, parseLevelText } from './io.js';
+import { createHistoryPanel } from './history.js';
 import { createLevelPanel, createPropertiesPanel } from './properties.js';
 import {
   canRedo,
@@ -27,6 +28,7 @@ const view = createView(canvas);
 attachTools(canvas, view);
 const levelPanel = createLevelPanel($('level-panel'));
 const propsPanel = createPropertiesPanel($('props-panel'));
+const historyPanel = createHistoryPanel($('history-panel'));
 
 // ---- Toolbar -----------------------------------------------------------------
 
@@ -50,7 +52,7 @@ $('grid-size').addEventListener('change', (e) => {
   emit();
 });
 
-$('new').addEventListener('click', () => replaceLevel(newLevelData(), 'level.json'));
+$('new').addEventListener('click', () => replaceLevel(newLevelData(), 'level.json', 'New level'));
 
 const fileInput = $('file-input');
 $('open').addEventListener('click', () => fileInput.click());
@@ -65,7 +67,7 @@ fileInput.addEventListener('change', async () => {
     alert(`Can't open ${file.name}: it doesn't match the level schema.\n\n${shown.join('\n')}${more}`);
     return;
   }
-  replaceLevel(result.level, file.name);
+  replaceLevel(result.level, file.name, `Opened ${file.name}`);
 });
 
 function exportLevel() {
@@ -193,6 +195,7 @@ function render() {
     view.draw(state);
     levelPanel.update();
     propsPanel.update();
+    historyPanel.update();
     renderErrors();
     renderStatus();
     renderToolbar();
