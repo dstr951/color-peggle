@@ -25,9 +25,9 @@ export const R = {
   starAt: [0.7, 0.95], // share of all pegs cleared for star 2 and star 3 (star 1 = all targets cleared)
   stuckSeconds: 1.2,   // ball slower than 35 px/s this long gets a nudge
   lastSlowmo: 0.3,     // time scale near the last target
-  cannonSweep: 300,    // how far the bucket (launcher) slides left/right of the centre (0 = fixed)
-  cannonSpeed: 0.55,   // launcher slide speed (radians of the sweep per second)
-  bucketScale: 1.3,    // size of the launcher bucket sprite (assets/bucket-red.png is 64×64)
+  cannonSweep: 300,    // how far the cannon slides left/right of the centre (0 = fixed)
+  cannonSpeed: 0.55,   // cannon slide speed (radians of the sweep per second)
+  pegSprite: 34,       // drawn size of each peg's paint bucket, px (assets/bucket-red.png is 64×64)
 };
 
 // Screen geometry. Levels are scaled uniformly into AREA and centred (docs/level-format.md).
