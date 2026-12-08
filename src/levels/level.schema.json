@@ -52,7 +52,7 @@
         "type": { "$ref": "#/$defs/type" },
         "color": { "$ref": "#/$defs/color" }
       },
-      "additionalProperties": true
+      "additionalProperties": false
     },
     "line": {
       "type": "object",
@@ -64,7 +64,7 @@
         "y2": { "type": "number" },
         "type": { "$ref": "#/$defs/type" }
       },
-      "additionalProperties": true
+      "additionalProperties": false
     }
   }
 }
