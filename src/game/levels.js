@@ -4,30 +4,39 @@
 import { AREA } from './rules.js';
 
 const files = import.meta.glob(['../levels/*.json', '!../levels/level.schema.json'], { eager: true, import: 'default' });
+import { checkLevelRules } from '../levels/level-rules.js';
+
+// Same checks as scripts/validate-levels.js: the shape from level.schema.json (written out here, because the
+// schema library compiles code at runtime, which the browser page may forbid), then Daniel's shared rule checks.
 const num = v => typeof v === 'number' && Number.isFinite(v);
+const KEYS = { top: ['$schema', 'width', 'height', 'max_colors', 'pegs', 'lines'], peg: ['x', 'y', 'type', 'color'], line: ['x1', 'y1', 'x2', 'y2', 'type'] };
+const extra = (o, keys, path, err) => Object.keys(o).forEach(k => { if (!keys.includes(k)) err.push(`${path} must NOT have additional properties '${k}'`); });
 
 export function validate(lv) {
   const err = [];
-  if (!lv || typeof lv !== 'object') return ['file is not a JSON object'];
+  if (!lv || typeof lv !== 'object' || Array.isArray(lv)) return ['(root) must be object'];
+  extra(lv, KEYS.top, '(root)', err);
   if (!(num(lv.width) && lv.width > 0)) err.push('width must be a number > 0');
   if (!(num(lv.height) && lv.height > 0)) err.push('height must be a number > 0');
-  if (!(Number.isInteger(lv.max_colors) && lv.max_colors >= 0)) err.push('max_colors must be a whole number ≥ 0');
-  if (!Array.isArray(lv.pegs)) err.push('pegs must be a list');
-  if (!Array.isArray(lv.lines)) err.push('lines must be a list');
+  if (!(Number.isInteger(lv.max_colors) && lv.max_colors >= 0)) err.push('max_colors must be an integer >= 0');
+  if (!Array.isArray(lv.pegs)) err.push('pegs must be array');
+  if (!Array.isArray(lv.lines)) err.push('lines must be array');
   if (err.length) return err;
-  const inside = (x, y) => x >= 0 && x <= lv.width && y >= 0 && y <= lv.height;
   lv.pegs.forEach((p, i) => {
-    if (!p || !num(p.x) || !num(p.y)) return err.push(`pegs[${i}] needs numeric x and y`);
+    if (!p || typeof p !== 'object') return err.push(`pegs[${i}] must be object`);
+    extra(p, KEYS.peg, `pegs[${i}]`, err);
+    if (!num(p.x) || !num(p.y)) err.push(`pegs[${i}] needs numeric x and y`);
     if (typeof p.type !== 'string' || !p.type) err.push(`pegs[${i}].type must be a non-empty string`);
-    if (!Number.isInteger(p.color) || p.color < 0 || p.color > lv.max_colors) err.push(`pegs[${i}].color must be 0..${lv.max_colors}`);
-    if (!inside(p.x, p.y)) err.push(`pegs[${i}] (${p.x}, ${p.y}) is outside the level`);
+    if (!Number.isInteger(p.color) || p.color < 0) err.push(`pegs[${i}].color must be an integer >= 0`);
   });
   lv.lines.forEach((l, i) => {
-    if (!l || ![l.x1, l.y1, l.x2, l.y2].every(num)) return err.push(`lines[${i}] needs numeric x1 y1 x2 y2`);
-    if (!inside(l.x1, l.y1) || !inside(l.x2, l.y2)) err.push(`lines[${i}] is outside the level`);
-    if (l.x1 === l.x2 && l.y1 === l.y2) err.push(`lines[${i}] has zero length`);
+    if (!l || typeof l !== 'object') return err.push(`lines[${i}] must be object`);
+    extra(l, KEYS.line, `lines[${i}]`, err);
+    if (![l.x1, l.y1, l.x2, l.y2].every(num)) err.push(`lines[${i}] needs numeric x1 y1 x2 y2`);
+    if (l.type !== undefined && (typeof l.type !== 'string' || !l.type)) err.push(`lines[${i}].type must be a non-empty string`);
   });
-  return err;
+  if (err.length) return err;
+  return checkLevelRules(lv).map(e => `${e.path} ${e.message}`);
 }
 
 const title = f => f.replace(/\.json$/, '').replace(/^\d+[-_]?/, '').replace(/[-_]+/g, ' ').trim() || f;

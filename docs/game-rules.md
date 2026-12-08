@@ -1,6 +1,7 @@
 # Game rules (how the game reads a level)
 
-Levels follow `docs/level-format.md`. This page says what the game does with them. Tuning numbers: `src/game/rules.js`.
+Levels follow `docs/level-format.md` (build them with `npm run editor`), checked by the same rules as
+`npm run validate-levels` (`src/levels/level-rules.js`). This page says what the game does with them. Tuning numbers: `src/game/rules.js`.
 
 ## Colours
 - Colour `0` is neutral (grey). Colours `1..max_colors` sit evenly on a colour wheel: 1 red, 2 blue, 3 yellow,
@@ -17,6 +18,17 @@ Levels follow `docs/level-format.md`. This page says what the game does with the
 - **Every peg disappears the moment it is hit.**
 - **The ball takes the colour of the coloured peg it hits** (`takeColor`), so the forces change mid-flight.
 - Level lines are walls: the ball bounces off them.
+
+## Cannon and bucket
+- The cannon slides along its rail (`cannonSweep`, `cannonSpeed`; set `cannonSweep: 0` for a fixed cannon).
+  Aim with the mouse; time the shot.
+- The bucket (Gura's paint bucket, `assets/bucket-red.png`) moves along the bottom: catch the ball for a free ball.
+
+## Look
+- Most pegs sit matte. Targets and bonus pegs glow, and any peg that is pulling or pushing the ball lights up
+  (a faint tether for pull, a ripple for push).
+- Every hit explodes: shockwave, flash, colour shards, white sparks and a paint splash that stays on the board.
+  Targets, bonus pegs and combo hits explode bigger.
 
 ## Peg types
 | `type` | Effect |
