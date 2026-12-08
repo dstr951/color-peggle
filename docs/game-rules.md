@@ -1,0 +1,37 @@
+# Game rules (how the game reads a level)
+
+Levels follow `docs/level-format.md`. This page says what the game does with them. Tuning numbers: `src/game/rules.js`.
+
+## Colours
+- Colour `0` is neutral (grey). Colours `1..max_colors` sit evenly on a colour wheel: 1 red, 2 blue, 3 yellow,
+  4 teal, 5 purple, 6 orange, 7 green, 8 pink (`src/game/colors.js`).
+- The ball always has one of the level's colours. Before the shot: Space, mouse wheel or keys 1–9.
+  During the flight: Space or click, `flipsPerShot` times per shot.
+
+## Physics (mixed)
+- Gravity pulls the ball down.
+- **Same colour pushes** the ball away (up to `pushMax`, kept below gravity so the ball never hovers).
+- **A different colour pulls** the ball, and **the more different the colours, the harder the pull**
+  (the opposite side of the wheel pulls hardest; with 2 or 3 colours every pair is "most different").
+- Neutral pegs only bounce.
+- **Every peg disappears the moment it is hit.**
+- **The ball takes the colour of the coloured peg it hits** (`takeColor`), so the forces change mid-flight.
+- Level lines are walls: the ball bounces off them.
+
+## Peg types
+| `type` | Effect |
+|---|---|
+| `target` | Must all be cleared to win the level (white ring). If a level has no targets, every coloured peg counts. |
+| `normal` | Points. |
+| `bonus` | More points and +1 ball (gold star). |
+| anything else | Treated as `normal`. |
+
+## Scoring and stars
+- neutral 50 · normal 100 · target 300 · bonus 500. Hitting a peg of the ball's own colour (hard: it pushes) scores ×2.
+- Every 5 hits in one shot raises the combo multiplier (up to ×5).
+- 10 balls per level. The moving bucket at the bottom gives a free ball.
+- Stars: 1 = all targets cleared, 2 = 70% of all pegs cleared, 3 = 95%.
+
+## Keys
+Click to shoot · Space / right-click: next colour · 1–9: pick a colour · ←/→ and Enter: aim and shoot ·
+R: restart · N / P: next / previous level.
