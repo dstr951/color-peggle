@@ -1,0 +1,33 @@
+{
+  "$schema": "./level.schema.json",
+  "width": 600,
+  "height": 900,
+  "max_colors": 2,
+  "pegs": [
+    { "x": 120, "y": 220, "type": "normal", "color": 1 },
+    { "x": 220, "y": 220, "type": "normal", "color": 2 },
+    { "x": 300, "y": 220, "type": "target", "color": 0 },
+    { "x": 380, "y": 220, "type": "normal", "color": 2 },
+    { "x": 480, "y": 220, "type": "normal", "color": 1 },
+
+    { "x": 170, "y": 320, "type": "normal", "color": 2 },
+    { "x": 260, "y": 320, "type": "normal", "color": 1 },
+    { "x": 340, "y": 320, "type": "normal", "color": 1 },
+    { "x": 430, "y": 320, "type": "normal", "color": 2 },
+
+    { "x": 230, "y": 440, "type": "normal", "color": 1 },
+    { "x": 300, "y": 440, "type": "bonus", "color": 0 },
+    { "x": 370, "y": 440, "type": "normal", "color": 2 },
+
+    { "x": 270, "y": 560, "type": "target", "color": 1 },
+    { "x": 330, "y": 560, "type": "target", "color": 2 },
+
+    { "x": 300, "y": 760, "type": "normal", "color": 0 }
+  ],
+  "lines": [
+    { "x1": 20, "y1": 380, "x2": 240, "y2": 660 },
+    { "x1": 580, "y1": 380, "x2": 360, "y2": 660 },
+    { "x1": 240, "y1": 660, "x2": 240, "y2": 720 },
+    { "x1": 360, "y1": 660, "x2": 360, "y2": 720 }
+  ]
+}

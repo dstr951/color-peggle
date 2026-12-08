@@ -1,0 +1,108 @@
+# Level file format
+
+Each level is one JSON file in `src/levels/`. The filename identifies the level (e.g. `01-first-steps.json`).
+The structure is defined by [`src/levels/level.schema.json`](../src/levels/level.schema.json).
+
+## Example
+
+```json
+{
+  "$schema": "./level.schema.json",
+  "width": 1000,
+  "height": 750,
+  "max_colors": 3,
+  "pegs": [
+    { "x": 500, "y": 300, "type": "normal", "color": 1 },
+    { "x": 540, "y": 300, "type": "target", "color": 0 }
+  ],
+  "lines": [
+    { "x1": 0, "y1": 200, "x2": 150, "y2": 350 }
+  ]
+}
+```
+
+## Top-level fields
+
+| Field | Required | Type | Meaning |
+|---|---|---|---|
+| `$schema` | no | string | Points the editor at the schema, which gives validation and autocomplete in VS Code. The game ignores it. |
+| `width` | yes | number > 0 | Width of the level's coordinate space, in level units. |
+| `height` | yes | number > 0 | Height of the level's coordinate space, in level units. |
+| `max_colors` | yes | integer ≥ 0 | Number of colors the level uses. See [Colors](#colors). |
+| `pegs` | yes | array | Pegs: points the ball collides with. May be empty. |
+| `lines` | yes | array | Lines: straight segments that block the ball. May be empty. |
+
+No other top-level fields are allowed, so a typo like `maxColors` is reported as an error.
+
+## Coordinate space
+
+- The origin `(0, 0)` is the **top-left** corner. +x goes right and +y goes **down**, the same as Phaser.
+- Every point must be inside the level: `0 ≤ x ≤ width` and `0 ≤ y ≤ height`.
+- Units are abstract. `width` and `height` don't say how many pixels the level is, only its proportions. 1000 × 750 and 4 × 3 describe the same shape.
+
+## Pegs
+
+| Field | Required | Type | Meaning |
+|---|---|---|---|
+| `x`, `y` | yes | number | Center of the peg. |
+| `type` | yes | non-empty string | Kind of peg, e.g. `normal`, `target`, `bonus`. The game defines the full list of types. |
+| `color` | yes | integer | Color ID. See [Colors](#colors). |
+
+A peg is a point. The level doesn't set its size: the game draws it and decides its radius.
+
+## Lines
+
+| Field | Required | Type | Meaning |
+|---|---|---|---|
+| `x1`, `y1` | yes | number | Start point. |
+| `x2`, `y2` | yes | number | End point. Must be a different point from the start. |
+| `type` | no | non-empty string | Kind of line, if the game distinguishes any. |
+
+Lines have no color.
+
+Each line is one straight segment. For a bent wall, use several lines that share endpoints. The game decides line thickness.
+
+## Colors
+
+- Every peg has a `color`. Lines don't.
+- `color` is a **color ID**, an integer from `0` to `max_colors`. It is not an actual color value like `#ff0000`.
+- `0` is the **neutral** color. `1` to `max_colors` are the level's colors.
+- The game maps each ID to a real color on screen.
+
+## Extra properties
+
+Pegs and lines may have any other fields, e.g. `"points": 500`. The game ignores fields it doesn't know, so you can add a property without changing the format first.
+
+## For the game developer
+
+Import a level with Vite:
+
+```js
+import level from './levels/01-first-steps.json';
+```
+
+Scale the level into the game area uniformly, so its proportions stay the same, and center it:
+
+```js
+const s = Math.min(screenW / level.width, screenH / level.height);
+const offsetX = (screenW - level.width * s) / 2;
+const offsetY = (screenH - level.height * s) / 2;
+
+const toScreen = (x, y) => ({ x: offsetX + x * s, y: offsetY + y * s });
+```
+
+A line may have no `type`.
+
+## Validating levels
+
+```
+npm run validate-levels                          # every level in src/levels/
+node scripts/validate-levels.js path/to/a.json   # specific files
+```
+
+The script checks each file against the schema and also checks:
+- that every peg's `color` is at most `max_colors`
+- that every point is inside `width` × `height`
+- that no line has zero length
+
+It prints `OK` or the list of errors for each file, and exits with code 1 if any file is invalid.
