@@ -14,4 +14,6 @@ if (-not (Test-Path .nodeenv)) {
 
 . .nodeenv\Scripts\Activate.ps1
 npm install
+Push-Location editor
+try { npm install } finally { Pop-Location }
 Write-Host "Done. Activate with:  .\.nodeenv\Scripts\Activate.ps1"

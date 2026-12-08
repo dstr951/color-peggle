@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Color Peggle Level Editor</title>
+  </head>
+  <body>
+    <header id="toolbar">
+      <div class="group" role="group" aria-label="Tools">
+        <button type="button" data-tool="select" title="Select, move and edit (V)">Select <kbd>V</kbd></button>
+        <button type="button" data-tool="peg" title="Click to add a peg (P)">Peg <kbd>P</kbd></button>
+        <button type="button" data-tool="line" title="Click start, then end, to add a line (L)">Line <kbd>L</kbd></button>
+        <button type="button" id="delete" title="Delete the selected object (Del)">Delete</button>
+      </div>
+      <div class="group" role="group" aria-label="History">
+        <button type="button" id="undo" title="Undo (Ctrl+Z)">Undo</button>
+        <button type="button" id="redo" title="Redo (Ctrl+Y)">Redo</button>
+      </div>
+      <div class="group" role="group" aria-label="Grid">
+        <label><input type="checkbox" id="grid-show" /> Grid</label>
+        <label><input type="checkbox" id="grid-snap" /> Snap</label>
+        <label title="Grid size in level units">size <input type="number" id="grid-size" min="1" step="1" /></label>
+      </div>
+      <div class="group end" role="group" aria-label="File">
+        <button type="button" id="new" title="Start a new 16:9 level (undoable)">New</button>
+        <button type="button" id="open" title="Open a level .json file">Open…</button>
+        <button type="button" id="export" class="primary" title="Download the level as .json (Ctrl+S)">Export</button>
+        <input type="file" id="file-input" accept=".json,application/json" hidden />
+      </div>
+    </header>
+
+    <main>
+      <aside id="level-panel" class="panel"></aside>
+      <section id="stage"><canvas id="canvas"></canvas></section>
+      <aside id="props-panel" class="panel"></aside>
+    </main>
+
+    <footer>
+      <div id="status"></div>
+      <ul id="errors"></ul>
+    </footer>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

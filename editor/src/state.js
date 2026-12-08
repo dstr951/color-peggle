@@ -1,0 +1,176 @@
+// Editor state: the level being edited, selection, tool, undo/redo and autosave.
+// Mutate the level only through change() / record(), so undo and autosave stay in sync.
+
+import { schemaErrors, validate } from './io.js';
+
+const STORAGE_KEY = 'color-peggle-editor';
+const MAX_UNDO = 200;
+
+export const newLevelData = () => ({ width: 1600, height: 900, max_colors: 3, pegs: [], lines: [] });
+
+export const state = {
+  level: newLevelData(),
+  fileName: 'level.json',
+  selection: null, // { kind: 'pegs' | 'lines', index }
+  tool: 'select', // 'select' | 'peg' | 'line'
+  newPeg: { type: 'normal', color: 1 }, // used by the Peg tool
+  grid: { show: true, snap: false, size: 25 },
+  cursor: null, // { x, y } in level units, or null when the pointer is off the canvas
+  pendingLine: null, // start point while drawing a line
+  errors: [], // validate() result for the current level
+};
+
+const undoStack = [];
+const redoStack = [];
+const listeners = new Set();
+
+export const subscribe = (fn) => listeners.add(fn);
+
+/** Revalidates and notifies listeners. Call after any state change. */
+export function emit() {
+  state.errors = validate(state.level);
+  for (const fn of listeners) fn();
+}
+
+export const snapshot = () => JSON.stringify(state.level);
+export const canUndo = () => undoStack.length > 0;
+export const canRedo = () => redoStack.length > 0;
+
+/** Records an undo step from a snapshot taken before the level was changed. */
+export function record(before) {
+  if (before !== snapshot()) {
+    undoStack.push(before);
+    if (undoStack.length > MAX_UNDO) undoStack.shift();
+    redoStack.length = 0;
+    save();
+  }
+  emit();
+}
+
+/** Applies fn(level) as one undoable step. */
+export function change(fn) {
+  const before = snapshot();
+  fn(state.level);
+  record(before);
+}
+
+function restore(json) {
+  state.level = JSON.parse(json);
+  const s = state.selection;
+  if (s && !state.level[s.kind][s.index]) state.selection = null;
+  save();
+  emit();
+}
+
+export function undo() {
+  if (!undoStack.length) return;
+  redoStack.push(snapshot());
+  restore(undoStack.pop());
+}
+
+export function redo() {
+  if (!redoStack.length) return;
+  undoStack.push(snapshot());
+  restore(redoStack.pop());
+}
+
+export function select(selection) {
+  state.selection = selection;
+  emit();
+}
+
+export function setTool(tool) {
+  state.tool = tool;
+  state.pendingLine = null;
+  emit();
+}
+
+/** Replaces the whole level (New / Open). Undoable. */
+export function replaceLevel(level, fileName) {
+  const before = snapshot();
+  state.level = level;
+  state.fileName = fileName;
+  state.selection = null;
+  state.pendingLine = null;
+  record(before);
+  save();
+}
+
+export function deleteSelected() {
+  const s = state.selection;
+  if (!s) return;
+  state.selection = null;
+  change((level) => level[s.kind].splice(s.index, 1));
+}
+
+/** Changes the level size and scales every position by the same factors. */
+export function resizeLevel(width, height) {
+  change((level) => {
+    const sx = width / level.width;
+    const sy = height / level.height;
+    level.width = width;
+    level.height = height;
+    for (const p of level.pegs) {
+      p.x = Math.round(p.x * sx);
+      p.y = Math.round(p.y * sy);
+    }
+    for (const l of level.lines) {
+      l.x1 = Math.round(l.x1 * sx);
+      l.y1 = Math.round(l.y1 * sy);
+      l.x2 = Math.round(l.x2 * sx);
+      l.y2 = Math.round(l.y2 * sy);
+    }
+  });
+}
+
+export const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+
+/** Limits a move (dx, dy) of a whole line so both ends stay inside the level. */
+export function clampLineDelta(line, dx, dy, width, height) {
+  return {
+    dx: clamp(dx, Math.max(-line.x1, -line.x2), Math.min(width - line.x1, width - line.x2)),
+    dy: clamp(dy, Math.max(-line.y1, -line.y2), Math.min(height - line.y1, height - line.y2)),
+  };
+}
+
+/** Moves the selected object by (dx, dy), keeping it inside the level. */
+export function nudgeSelected(dx, dy) {
+  const s = state.selection;
+  if (!s) return;
+  change((level) => {
+    const o = level[s.kind][s.index];
+    if (s.kind === 'pegs') {
+      o.x = clamp(o.x + dx, 0, level.width);
+      o.y = clamp(o.y + dy, 0, level.height);
+    } else {
+      const d = clampLineDelta(o, dx, dy, level.width, level.height);
+      o.x1 += d.dx;
+      o.x2 += d.dx;
+      o.y1 += d.dy;
+      o.y2 += d.dy;
+    }
+  });
+}
+
+// ---- autosave -------------------------------------------------------------
+
+export function save() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ level: state.level, fileName: state.fileName }));
+  } catch {
+    // Storage full or blocked: autosave is a convenience, editing still works.
+  }
+}
+
+/** Restores the last session if it is still a schema-valid level. */
+export function loadAutosave() {
+  try {
+    const data = JSON.parse(localStorage.getItem(STORAGE_KEY));
+    if (data && schemaErrors(data.level).length === 0) {
+      state.level = data.level;
+      state.fileName = data.fileName || 'level.json';
+    }
+  } catch {
+    // Ignore a corrupt autosave and start with a new level.
+  }
+}
