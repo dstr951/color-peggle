@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "level.schema.json",
+  "title": "color-peggle level",
+  "description": "A level: pegs (points) and lines (segments) in a width x height coordinate space. Origin top-left, +y down. See docs/level-format.md.",
+  "type": "object",
+  "required": ["width", "height", "max_colors", "pegs", "lines"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "width": {
+      "description": "Level width in level units. Only the width/height ratio matters to the game.",
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "height": {
+      "description": "Level height in level units.",
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "max_colors": {
+      "description": "Number of color IDs this level uses. Colors are 0 (neutral) to max_colors.",
+      "type": "integer",
+      "minimum": 0
+    },
+    "pegs": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/peg" }
+    },
+    "lines": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/line" }
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "color": {
+      "description": "Color ID, 0 to max_colors. 0 is neutral. An ID, not a real color.",
+      "type": "integer",
+      "minimum": 0
+    },
+    "type": {
+      "description": "Object kind, e.g. normal, target, bonus.",
+      "type": "string",
+      "minLength": 1
+    },
+    "peg": {
+      "type": "object",
+      "required": ["x", "y", "type", "color"],
+      "properties": {
+        "x": { "type": "number" },
+        "y": { "type": "number" },
+        "type": { "$ref": "#/$defs/type" },
+        "color": { "$ref": "#/$defs/color" }
+      },
+      "additionalProperties": true
+    },
+    "line": {
+      "type": "object",
+      "required": ["x1", "y1", "x2", "y2"],
+      "properties": {
+        "x1": { "type": "number" },
+        "y1": { "type": "number" },
+        "x2": { "type": "number" },
+        "y2": { "type": "number" },
+        "type": { "$ref": "#/$defs/type" }
+      },
+      "additionalProperties": true
+    }
+  }
+}
