@@ -2,6 +2,7 @@
 
 Each level is one JSON file in `src/levels/`. The filename identifies the level (e.g. `01-first-steps.json`).
 The structure is defined by [`src/levels/level.schema.json`](../src/levels/level.schema.json).
+To build levels visually, use the level editor: `npm run editor`, then Export the file into `src/levels/`.
 
 ## Example
 
@@ -32,7 +33,7 @@ The structure is defined by [`src/levels/level.schema.json`](../src/levels/level
 | `pegs` | yes | array | Pegs: points the ball collides with. May be empty. |
 | `lines` | yes | array | Lines: straight segments that block the ball. May be empty. |
 
-No other top-level fields are allowed, so a typo like `maxColors` is reported as an error.
+No other fields are allowed, at the top level or on pegs and lines, so a typo like `maxColors` is reported as an error.
 
 ## Coordinate space
 
@@ -69,9 +70,9 @@ Each line is one straight segment. For a bent wall, use several lines that share
 - `0` is the **neutral** color. `1` to `max_colors` are the level's colors.
 - The game maps each ID to a real color on screen.
 
-## Extra properties
+## No extra properties
 
-Pegs and lines may have any other fields, e.g. `"points": 500`. The game ignores fields it doesn't know, so you can add a property without changing the format first.
+Pegs and lines may only have the fields listed above. Any other field (e.g. `"points": 500` on a peg, or `"color"` on a line) is a validation error. To add a property, add it to the schema and to this document first.
 
 ## For the game developer
 

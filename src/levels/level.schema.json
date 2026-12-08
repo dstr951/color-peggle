@@ -41,7 +41,8 @@
     "type": {
       "description": "Object kind, e.g. normal, target, bonus.",
       "type": "string",
-      "minLength": 1
+      "minLength": 1,
+      "examples": ["normal", "target", "bonus"]
     },
     "peg": {
       "type": "object",
@@ -52,7 +53,7 @@
         "type": { "$ref": "#/$defs/type" },
         "color": { "$ref": "#/$defs/color" }
       },
-      "additionalProperties": true
+      "additionalProperties": false
     },
     "line": {
       "type": "object",
@@ -64,7 +65,7 @@
         "y2": { "type": "number" },
         "type": { "$ref": "#/$defs/type" }
       },
-      "additionalProperties": true
+      "additionalProperties": false
     }
   }
 }

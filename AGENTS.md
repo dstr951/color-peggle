@@ -31,6 +31,13 @@ Always **activate in the same command** you run npm/npx in. Activation doesn't c
 - `npm run build`: production build to `dist/`. Use it to check that changes compile.
 - `npm run preview`: serve `dist/`
 
+- `npm run validate-levels`: check every level in `src/levels/` against the schema and the extra rules
+- `npm run editor`: start the level editor's dev server (see below)
+
+## Level editor
+
+`editor/` is a separate Vite app with its own `package.json` (setup installs it too). It reads `src/levels/level.schema.json` and the shared checks in `src/levels/level-rules.js`, so a schema change shows up in the editor's property panels. Run it with `npm run editor` from the root, or `npm run dev` / `npm run build` inside `editor/` (after activating `.nodeenv`). The level format itself is described in `docs/level-format.md`.
+
 ## Rules
 
 - `.nodeenv/`, `.tools/`, `node_modules/` and `dist/` are gitignored and OS-specific. Never commit them.
