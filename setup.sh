@@ -16,4 +16,5 @@ fi
 
 . .nodeenv/bin/activate
 npm install
+(cd editor && npm install)
 echo "Done. Activate with:  . .nodeenv/bin/activate"

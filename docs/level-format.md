@@ -2,6 +2,7 @@
 
 Each level is one JSON file in `src/levels/`. The filename identifies the level (e.g. `01-first-steps.json`).
 The structure is defined by [`src/levels/level.schema.json`](../src/levels/level.schema.json).
+To build levels visually, use the level editor: `npm run editor`, then Export the file into `src/levels/`.
 
 ## Example
 
