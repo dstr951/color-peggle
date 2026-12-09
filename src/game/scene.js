@@ -153,6 +153,7 @@ export class Play extends Phaser.Scene {
     const c = Math.cos(this.aim), s = Math.sin(this.aim), pw = this.power(), v = R.launchMin + (R.launchMax - R.launchMin) * pw;
     this.ball = { x: this.cx + c * 16, y: LY + s * 16, vx: c * v, vy: s * v, color: this.color };
     this.balls--; this.hits = 0; this.trail = []; this.slow = 0; this.acc = 0;
+    this.burst(this.ball.x, this.ball.y, colorOf(this.color), Math.round(10 + 30 * pw), 200 + 300 * pw, true); // muzzle burst, bigger with power
     this.state = 'fly'; beep(120 + 120 * pw, 0.15 + 0.1 * pw, 'square', 0.05 + 0.04 * pw);
     this.shake(60 + 80 * pw, 0.0015 + 0.003 * pw);
   }
@@ -173,15 +174,19 @@ export class Play extends Phaser.Scene {
     return 0;
   }
   shake(d, i) { if (RULES.features.screenShake) this.cameras.main.shake(d, i); }
-  // a few drops of paint in one colour; RULES.feel.particles scales the amount
-  burst(x, y, c, n, sp = 180) {
+  // drops of paint; RULES.feel.particles scales the amount. rainbow (with features.confetti): mixed paint colours,
+  // white and gold, round drops and tumbling confetti
+  burst(x, y, c, n, sp = 180, rainbow = false) {
     n = Math.round(n * R.fx);
+    const mix = rainbow && RULES.features.confetti;
     for (let i = 0; i < n; i++) {
-      const a = Math.random() * Math.PI * 2, v = 60 + Math.random() * sp;
-      this.parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 80, l: 0.35 + Math.random() * 0.35,
-        c: Math.random() < 0.25 ? lerpColor(c, 0x000000, 0.2) : c, r: 2.5 + Math.random() * 2.5 });
+      const a = Math.random() * Math.PI * 2, v = 60 + Math.random() * sp, roll = Math.random();
+      const col = !mix || roll < 0.55 ? (Math.random() < 0.25 ? lerpColor(c, 0x000000, 0.2) : Math.random() < 0.3 ? lerpColor(c, 0xffffff, 0.35) : c)
+        : roll < 0.8 ? HUES[Math.floor(Math.random() * HUES.length)] : roll < 0.9 ? 0xffffff : 0xffb703;
+      this.parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 80, l: 0.4 + Math.random() * (mix ? 0.6 : 0.35),
+        c: col, r: 1.5 + Math.random() * 3.5, sq: mix && Math.random() < 0.35, rot: Math.random() * 6.3, spin: (Math.random() - 0.5) * 18 });
     }
-    if (this.parts.length > 1500) this.parts.splice(0, this.parts.length - 1500);
+    if (this.parts.length > 4000) this.parts.splice(0, this.parts.length - 4000);
   }
   drip(b) { // the flying ball paints its colour on the wall the whole way (stays); with pollock: a thin wobbly drip
     const last = this.lastDrip, c = colorOf(b.color), sp = Math.hypot(b.vx, b.vy);
@@ -305,7 +310,9 @@ export class Play extends Phaser.Scene {
     // explosion: shockwave + flash + colour shards + sparks + paint that stays
     const big = rule.mustClear || rule.extraBalls > 0 || rule.hits > 1 || mult > 1;
     if (RULES.features.explosions) this.rings.push({ x: p.x, y: p.y, c: col, t: 0, big });
-    this.burst(p.x, p.y, col, big ? 10 : 6, big ? 320 : 240);
+    this.burst(p.x, p.y, col, big ? 40 : 26, big ? 460 : 320, true);
+    this.burst(p.x, p.y, lerpColor(col, 0xffffff, 0.6), big ? 12 : 6, 260);
+    if (big) this.burst(p.x, p.y, colorOf(this.ball.color), 14, 520, true);
     this.splash(p.x, p.y, paintOf(p.color), vx, vy);
     beep(262 * 2 ** (Math.min(this.hits, 24) / 12), 0.12, 'triangle', 0.1);
     if (rule.extraBalls > 0) { this.balls += rule.extraBalls; this.pop(p.x, p.y - 50, `+${rule.extraBalls} BALL`, '#ffb703', 24); beep(880, 0.2, 'sine', 0.1); }
@@ -337,7 +344,7 @@ export class Play extends Phaser.Scene {
     this.state = 'over'; this.won = win;
     const counted = this.lv.pegs.filter(p => !p.dead && pegRule(p.type).countsForStars && (p.color || RULES.neutral.countsForStars));
     const frac = counted.length ? counted.filter(p => p.gone).length / counted.length : 1;
-    if (win) for (let i = 0; i < 8; i++) this.burst(100 + Math.random() * (W - 200), 200 + Math.random() * 400, HUES[i % 4], 8, 360);
+    if (win) for (let i = 0; i < 8; i++) this.burst(100 + Math.random() * (W - 200), 200 + Math.random() * 400, HUES[i % HUES.length], 30, 600, true); // fireworks
     const n = win ? 1 + (frac >= RULES.stars.two) + (frac >= RULES.stars.three) : 0;
     const left = win ? this.balls * RULES.scoring.leftoverBallPoints : 0;
     this.score += left;
@@ -385,11 +392,12 @@ export class Play extends Phaser.Scene {
       while (this.acc >= hh && this.state === 'fly') { this.acc -= hh; this.physics(hh); }
       if (this.ball) {
         if (RULES.features.paintTrail) this.drip(this.ball);
+        if (RULES.features.confetti && Math.random() < 0.9) this.burst(this.ball.x, this.ball.y, colorOf(this.ball.color), 0.5, 60, true); // sparkle trail
         if (RULES.features.ballTrail) { this.trail.push({ x: this.ball.x, y: this.ball.y, c: this.ball.color }); while (this.trail.length > RULES.feel.trailLength) this.trail.shift(); } else this.trail = [];
       }
     }
     const dt = delta / 1000 * scale;
-    for (const q of this.parts) { q.x += q.vx * dt; q.y += q.vy * dt; q.vy += 500 * dt; q.vx *= 1 - 0.8 * dt; q.l -= dt; }
+    for (const q of this.parts) { q.x += q.vx * dt; q.y += q.vy * dt; q.vy += 500 * dt; q.vx *= 1 - 0.8 * dt; q.l -= dt; q.rot += q.spin * dt; }
     this.parts = this.parts.filter(q => q.l > 0);
     for (const r of this.rings) r.t += dt;
     this.rings = this.rings.filter(r => r.t < 0.45);
@@ -486,7 +494,9 @@ export class Play extends Phaser.Scene {
     } else { this.ballSpr.setVisible(false); this.ballOl.setVisible(false); }
     const fg = this.fg; fg.clear();
     for (const q of this.parts) {
-      dot(fg, q.x, q.y, q.r, q.c, Math.min(1, q.l * 2.2), R.px);
+      const al = Math.min(1, q.l * 2.2);
+      if (q.sq && !R.px) { const w = q.r * 2.2 * Math.abs(Math.cos(q.rot)) + 1; fg.fillStyle(q.c, al).fillRect(q.x - w / 2, q.y - q.r, w, q.r * 2); } // tumbling confetti
+      else dot(fg, q.x, q.y, q.r, q.c, al, R.px);
     }
     // HUD: balls as dots
     for (let i = 0; i < Math.min(this.balls, 20); i++) { g.fillStyle(INK, 0.85); g.fillCircle(28 + i * 20, 28, 7); }

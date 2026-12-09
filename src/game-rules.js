@@ -103,7 +103,9 @@ export const RULES = {
     chargedShot: true,       // hold to charge, let go to shoot. off: a click shoots at once, at the middle speed
     movingCannon: false,      // the cannon slides along the top. off: it stays in the middle
     slowmoLastTarget: true,  // slow motion when the ball nears the last target
-    explosions: true,       // shockwave + paint particles when a bucket breaks (off: only Daniel's splash)
+    explosions: true,        // shockwave + paint particles when a bucket breaks (off: only Daniel's splash)
+    confetti: true,          // colourful look: hits throw mixed paint colours, white, gold and confetti; sparkle trail;
+                             //   a bigger burst from the cannon the harder the shot; fireworks on a win (off: one-colour drops)
     paintOnWall: true,       // paint splashes stay on the wall
     paintTrail: true,        // the flying ball paints a line of its colour on the wall, all the way, and it stays
     ballTrail: true,        // a short fading ribbon behind the ball (does not stay)
@@ -121,7 +123,7 @@ export const RULES = {
     lastTargetSlowmo: 0.3,   // time speed when the ball nears the last mustClear peg (1 = off)
     slowmoRadius: 130,       // px
     pegSprite: 34,           // drawn size of each paint bucket, px
-    particles: 1.5,            // amount of paint particles in explosions and spatter in Daniel's splash (1 = few, 4 = lots)
+    particles: 4,            // amount of paint particles in explosions and spatter in Daniel's splash (1 = few, 4 = lots)
     paintOnWall: 1,          // how strong the paint left on the wall shows (0 = none, 1 = full); low keeps the board readable
     pixelSize: 3,            // block size of the pixel look, px (2 = fine, 6 = chunky)
     outlineBlack: 1,         // outline around the ball and the buckets: width of the black line next to the picture, px
