@@ -26,11 +26,11 @@ Levels follow `docs/level-format.md` (build them with `npm run editor`), checked
 ## Colours
 - Each colour ID is a paint bucket picture from `assets/`, set in `RULES.paints` (`src/game-rules.js`) with
   its picture and its paint colour (sampled from that picture): 0 empty bucket (no paint), 1 red `#ca0101`,
-  2 blue `#002b9c`, 3 yellow `#ffb92e`, 4 green `#6eff00`. A paint whose `color` is `null` throws no splash.
+  2 blue `#002b9c`, 3 yellow `#ffb92e`, 4 green `#519320`. A paint whose `color` is `null` throws no splash.
   A level's `max_colors` can be at most the highest ID in `paints`; a level above it is skipped.
-- The ball always has one of the level's colours. You pick it **before the shot only** (Space, mouse wheel, keys 1–9
-  or the colour dots); a big "YOUR COLOR" ball beside the cannon shows it. In flight the colour can't be changed by the
-  player: only breaking a **colour-changer** bucket (type `changer`, drawn with a pulsing ring) turns the ball into that
+- The ball always has one of the level's colours. You pick it on the colour squares at the top left (big buttons on
+  phones), or with Space, mouse wheel, right-click or keys 1–9; a big ball beside the cannon shows it. Normally this works **before the shot only**. A level with `"mid_flight_color": true` also lets you
+  switch **while the ball flies**, as often as you like. In every level, breaking a **colour-changer** bucket (type `changer`, drawn with a pulsing ring) turns the ball into that
   bucket's colour (`features.colorChangeAfterHit`, `ball.afterHit`), with a flash, a "→ RED" popup and a sound.
 
 ## Physics (mixed)
@@ -61,9 +61,9 @@ Levels follow `docs/level-format.md` (build them with `npm run editor`), checked
   shot: a quick tap launches at `launchMin`, a full charge (`chargeTime` seconds) at `launchMax`. A ring round
   the cannon fills blue → yellow → red and the aim guide gets longer while you charge. The cannon's centre shows the ball's colour.
 - Pegs and the ball are Gura's sprites in his colours: `assets/bucket_<colour>_0001.png`, `assets/ball_<colour>_0001.png`.
-  Colour ids: 0 blank, 1 red #ca0101, 2 blue #002b9c, 3 yellow #ffb92e, 4 green #6eff00 (ids above 4: blank art tinted).
+  Colour ids: 0 blank, 1 red #ca0101, 2 blue #002b9c, 3 yellow #ffb92e, 4 green #519320 (ids above 4: blank art tinted).
   A dead bucket is his blank bucket, darkened. Size: `feel.pegSprite`.
-- A paint tray moves along the bottom: catch the ball in it and the ball rides back up to the cannon (about 0.65 s), then you get a free ball.
+- A painter's palette (`assets/under-bar.png`, as wide as `catcher.width`) moves along the bottom: catch the ball on it and the ball rides back up to the cannon (about 0.65 s), then you get a free ball.
 
 ## Look
 - **Outline** (`feel.outlineBlack` + `feel.outlineWhite`, px): the ball and every bucket get a black line hugging the picture and a white line around it, so they stand out over paint splashes and the wall. 0 and 0 turns it off.
@@ -110,6 +110,7 @@ Levels follow `docs/level-format.md` (build them with `npm run editor`), checked
   plays a short bell-like ping, and each ping is higher than the last: one semitone per hit (up to two octaves), with an extra lift at each
   tier and at the jackpot. A new shot starts again from the low ping. Switched off, the old plain blip plays instead.
 - 10 balls per level. The moving tray at the bottom gives a free ball.
+- **Result screen**: **RETRY**, **NEXT LEVEL** (after a win; **LEVELS** on the last one) and **SAVE PICTURE** buttons.
 - **Winning**: clear **every** bucket. The level ends the moment the last bucket breaks (the ball does not have to land).
   Out of balls with a bucket left = **LEVEL FAILED**, 0 stars.
 - **Stars**: 1 = every bucket cleared, 2 and 3 = final score (with the leftover-ball bonus) of at least `stars.two` and
@@ -117,7 +118,7 @@ Levels follow `docs/level-format.md` (build them with `npm run editor`), checked
   shown in the top bar and on the result screen.
 
 ## Keys
-Hold and release to shoot (click, finger, or Enter) · Space / right-click: next colour (before the shot) · 1–9: pick a colour · hold ←/→ to turn the cannon (it takes over from the mouse until the mouse moves; speed `cannon.aimSpeed`), Enter to shoot ·
+Hold and release to shoot (click, finger, or Enter) · Space / right-click: next colour · 1–9: pick a colour · hold ←/→ to turn the cannon (it takes over from the mouse until the mouse moves; speed `cannon.aimSpeed`), Enter to shoot ·
 R: restart · N / P: next / previous level · Esc: back to the level select.
 
 ## What is fixed and what the level decides
@@ -135,12 +136,22 @@ How this shapes level design:
 - The charged shot means the level controls *where* the ball can reach: a target placed low and far needs a
   full charge, one near the cannon a tap. Design shots that need a weak, a medium and a strong shot.
 - Walls (lines and dots) are the only permanent obstacles now. Every bucket must be cleared.
-- The player only chooses the starting colour; after that **the changer buckets steer the ball's colour**. Put a
+- Without `mid_flight_color` the player only chooses the starting colour; after that **the changer buckets steer the ball's colour**. Put a
   changer where its colour makes the route to the next buckets (pull) possible, or where it pushes the ball away
   from a bucket of its own colour. Mark about 1 in 4 coloured buckets as `changer` (type in the level file / editor).
 
 The game opens on the level select: one card per playable file in `src/levels/` (sorted by file name), with a
 preview and the best stars and score on this device. Click a card, or use the arrow keys and Enter.
+
+## Tutorials
+Two levels teach the game by doing (`"tutorial"` in the level file, steps in `src/game/lesson.js`): each step shows one
+short line and its own buckets, and nothing moves on until the player does what it asks.
+The line names the control for the device (right-click on a computer, tap on a phone). Once a shot empties the board the
+next step starts at once. Balls never run out, and
+finishing one gives 3 stars (no leftover-ball bonus, no score goals).
+- **basics** (first level): shoot; pick blue; another colour pulls; your own colour pushes; a ringed bucket repaints
+  you. A browser that has not won it opens straight into it, and the level list stays closed until it is won.
+- **midflight**: the ball stops in the air until you switch to blue, then a step to switch freely.
 
 ## Phones and tablets
 - The game takes the shape of the screen and fills it. Upright: cannon at the top, the level right under it, the catcher,
@@ -149,7 +160,7 @@ preview and the best stars and score on this device. Click a card, or use the ar
 - The colour buttons are inside the game: tapping one only changes the colour, it never charges or shoots.
 - Shooting: hold a finger to aim (the cannon points at the finger) while the power runs **up and down**
   (`physics.chargeStyle`: 'auto' = bounce on phones, fill on computers; 'fill'; 'bounce'; speed `physics.bounceTime`,
-  0.7 s from empty to full); let go to shoot. Tap the board during the flight to change colour.
+  0.7 s from empty to full); let go to shoot.
 - ⚙ settings and full screen sit in the bottom right corner; the settings open as a sheet.
 - Level select: 2 big cards a row, drag to scroll, tap to play. No page scroll/zoom/selection under the game;
   sound starts on the first touch; at most 1800 particles alive at once.

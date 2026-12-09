@@ -2,23 +2,24 @@
 // Rules/tuning → rules.js · ball movement → physics.js · colours → colors.js · levels → src/levels/*.json
 import Phaser from 'phaser';
 import frameUrl from '../../assets/9panel-ui.png';
+import paletteUrl from '../../assets/under-bar.png';
 import { R, W, H, HUD_H, LX, LY, BY, FONT, NAME, TOUCH, FIELD, PORTRAIT, UI_H, colorButtons } from './rules.js';
 import { step, pegForce, gravityFactor } from './physics.js';
 import { colorOf, paintOf, wallColor, css, HUES } from './colors.js';
-import { LEVELS, LEVEL_ERRORS, playOf, saveBest, starScores, starsFor, fitScreen } from './levels.js';
+import { LEVELS, LEVEL_ERRORS, playOf, saveBest, hasWon, levelLabel, levelCount, starScores, starsFor, fitScreen } from './levels.js';
+import { Lesson, promptText } from './lesson.js';
 import { beep, star, disc, dot, snapTo } from './fx.js';
 import { RULES, pegRule, paintRule } from '../game-rules.js';
 import { makeLauncher } from './launcher.js';
 import { ComboTone } from './combo-tone.js';
 import { DryingPaint, LINES_DEPTH } from './drying-paint.js';
-import { TRAY } from './tutorial.js';
 // Gura's art: assets/bucket_<colour>_0001.png and assets/ball_<colour>_0001.png.
 // Which picture a colour ID gets: RULES.paints in src/game-rules.js (the ball uses the ball_ picture of the same colour).
 const ART = Object.fromEntries(Object.entries(
   import.meta.glob('../../assets/*_0001.png', { eager: true, query: '?url', import: 'default' }),
 ).map(([path, url]) => [path.split('/').pop(), url]));
 
-export const KEY = { scene: null, tutorial: null };
+export const KEY = { scene: null };
 const HELD = {}; // arrow keys held down right now
 // colour picker buttons under the score line: big enough for a finger on phones
 const PICK = TOUCH ? { x0: 40, dx: 54, y: 168, r: 22 } : { x0: 44, dx: 46, y: 112, r: 19 };
@@ -39,6 +40,7 @@ export class Play extends Phaser.Scene {
   constructor() { super('play'); }
   preload() {
     this.load.image('hud_frame', frameUrl);
+    this.load.image('palette', paletteUrl);
     for (const [file, url] of Object.entries(ART)) this.load.image(file.replace('_0001.png', ''), url);
     for (const [id, { asset }] of Object.entries(RULES.paints)) if (!ART[asset]) console.warn(`RULES.paints[${id}]: assets/${asset} not found`);
   }
@@ -67,7 +69,7 @@ export class Play extends Phaser.Scene {
     if (ol.texture.key !== name) ol.setTexture(name);
     ol.setVisible(true).setPosition(spr.x, spr.y).setScale(spr.scaleX / base);
   }
-  init(data) { fitScreen(this); this.li = Phaser.Math.Clamp(data?.level ?? 0, 0, Math.max(0, LEVELS.length - 1)); this.showTutorial = !!data?.tutorial; }
+  init(data) { fitScreen(this); this.li = Phaser.Math.Clamp(data?.level ?? 0, 0, Math.max(0, LEVELS.length - 1)); }
 
   create() {
     KEY.scene = this;
@@ -77,11 +79,11 @@ export class Play extends Phaser.Scene {
     if (!LEVELS.length) return this.noLevels();
 
     this.lv = playOf(LEVELS[this.li]);
-    this.tSave = null;   // made by over(); the scene object is reused after a restart
+    this.tSave = this.tNext = this.tRetry = null;   // made by over(); the scene object is reused after a restart
     const colored = this.lv.colors > 0;
     Object.assign(this, {
       balls: R.balls, score: 0, state: 'aim', aim: Math.PI / 2, color: colored ? 1 : 0, ball: null,
-      parts: [], trail: [], acc: 0, t: 0, hits: 0, slow: 0, bucket: W / 2, btns: colorButtons(this.lv.colors),
+      parts: [], trail: [], acc: 0, t: 0, hits: 0, slow: 0, bucket: W / 2, btns: colorButtons(this.lv.colors), frozen: false, flown: 0,
       // catcher line: phone upright = just under the level; elsewhere the bottom of the board
       by: PORTRAIT ? Math.min(BY, Math.round(this.lv.bottom + 130)) : BY, won: false,
       total: this.lv.pegs.filter(p => !p.dead).length || 1, cx: LX, ptr: null, rings: [], charge: 0,
@@ -89,6 +91,12 @@ export class Play extends Phaser.Scene {
     // the level is won when every bucket is broken; stars 2 and 3 come from the score (starScores, RULES.stars)
     this.targets = this.lv.pegs.filter(p => !p.dead);
     this.th = starScores(this.targets);
+    // tutorial levels: only the buckets of the steps reached are on the board (this.lv.pegs); the rest wait
+    this.lesson = this.lv.tutorial ? new Lesson(this.lv.tutorial) : null;
+    this.locked = this.lv.tutorial === 'basics' && !hasWon(this.lv.file);   // first run: no leaving until it is won
+    const allPegs = this.lv.pegs;
+    this.waiting = this.lesson ? allPegs.filter(p => !this.lesson.shows(p)) : [];
+    this.lv.pegs = allPegs.filter(p => !this.waiting.includes(p));
 
     // paint that stays on the wall: drawn into this.paint, then stamped onto a texture (so it never piles up as commands)
     this.paintRT = this.add.renderTexture(0, 0, W, H).setOrigin(0).setAlpha(R.paintOnWall).setDepth(LINES_DEPTH);   // lines, trail: over the big splashes
@@ -106,11 +114,13 @@ export class Play extends Phaser.Scene {
       walls.fillStyle(0x000000, 0.12).fillCircle(D.x + 2, D.y + 3, R.dotR + 2);
       walls.fillStyle(wallColor(D.type), 1).fillCircle(D.x, D.y, R.dotR);
     }
+    this.tray = this.add.image(0, 0, 'palette').setOrigin(0.5, 0).setVisible(false);   // the free-ball catcher: Gura's palette
     this.under = this.add.graphics();             // glows, tethers and ripples under the pegs
     // every peg is Gura's paint bucket in its colour; a dead (empty) bucket is his blank bucket, greyed
-    for (const p of this.lv.pegs) {
-      p.ol = this.add.image(p.x, p.y, 'bucket_blank');
-      p.spr = this.setArt(this.add.image(p.x, p.y, 'bucket_blank'), 'bucket', p.dead ? 0 : p.color).setScale(R.pegSprite / 64);
+    for (const p of allPegs) {
+      const on = !this.waiting.includes(p);
+      p.ol = this.add.image(p.x, p.y, 'bucket_blank').setVisible(on);
+      p.spr = this.setArt(this.add.image(p.x, p.y, 'bucket_blank'), 'bucket', p.dead ? 0 : p.color).setScale(R.pegSprite / 64).setVisible(on);
       if (p.dead) p.spr.setTint(0x8f877d);
     }
     this.g = this.add.graphics();
@@ -138,21 +148,22 @@ export class Play extends Phaser.Scene {
     }
     this.add.text(W / 2, ROW.a + 2, NAME, { ...st, fontSize: '30px', color: '#ffffff', stroke: '#2b2722', strokeThickness: 7 }).setOrigin(0.5, 0)
       .setTint(HUES[0], HUES[2], HUES[1], HUES[3]);
-    this.add.text(RX, ROW.b, `LEVEL ${this.li + 1}/${LEVELS.length}`, { ...st, fontSize: TOUCH ? '22px' : '14px', fontStyle: '500', color: '#6b6259' }).setOrigin(1, 0);
+    this.add.text(RX, ROW.b, this.lv.tutorial ? 'TUTORIAL' : `${levelLabel(LEVELS, this.li)}/${levelCount(LEVELS)}`, { ...st, fontSize: TOUCH ? '22px' : '14px', fontStyle: '500', color: '#6b6259' }).setOrigin(1, 0);
     // star goals: 1 for clearing every bucket, 2 and 3 by score
     this.tStars = this.add.text(TOUCH ? IN : 300, ROW.c + (TOUCH ? 0 : 6), '', { ...st, fontSize: TOUCH ? '22px' : '14px', fontStyle: '800', color: '#6b6259' });
     // the ball's colour, big, beside the cannon: updates when it is picked and whenever a bucket changes it
     this.badgeBase = R.ballR * 2.3 / 64 * 3.4;
     this.badgeOl = this.add.image(0, 0, 'ball_blank').setVisible(false);
     this.badge = this.add.image(FIELD.x0 + 80, LY, 'ball_blank').setScale(this.badgeBase);
-    this.badgeTxt = this.add.text(FIELD.x0 + 80, LY + 52, '', { ...st, fontSize: '22px', stroke: '#ffffff', strokeThickness: 5 }).setOrigin(0.5);
-    this.add.text(FIELD.x0 + 80, LY - 50, 'YOUR COLOR', { ...st, fontSize: '15px', color: '#6b6259' }).setOrigin(0.5);
-    this.badgeColor = -1;
     if (LEVEL_ERRORS.length) this.add.text(W / 2, H - 6, `${LEVEL_ERRORS.length} level file(s) skipped: see the browser console`, { ...st, fontSize: '13px', fontStyle: '500', color: '#b5470b' }).setOrigin(0.5, 1);
     this.tMenu = this.add.text(RX, ROW.c, TOUCH ? '◀ LEVELS' : '◀ LEVELS (ESC)', { ...st, fontSize: TOUCH ? '26px' : '13px', fontStyle: '800', color: '#6b6259',
       ...(TOUCH ? { backgroundColor: '#e9e2d8', padding: { x: 14, y: 8 } } : {}) })
       .setOrigin(1, 0).setInteractive({ useHandCursor: true })
-      .on('pointerover', () => this.tMenu.setColor('#2b2722')).on('pointerout', () => this.tMenu.setColor('#6b6259'));
+      .on('pointerover', () => this.tMenu.setColor('#2b2722')).on('pointerout', () => this.tMenu.setColor('#6b6259'))
+      .setVisible(!this.locked);
+    this.tPrompt = this.add.text(W / 2, LY + 125, '', { ...st, fontSize: TOUCH ? '38px' : '28px', color: '#ffffff', backgroundColor: '#2b2722',
+      padding: { x: 22, y: 12 }, align: 'center', wordWrap: { width: 900 } }).setOrigin(0.5).setDepth(30);
+    this.showPrompt();
     this.tBig = this.add.text(W / 2, H / 2 - 240, 'LAST BUCKET!', { ...st, fontSize: '44px', color: '#ffb703', stroke: '#2b2722', strokeThickness: 10 }).setOrigin(0.5).setAlpha(0);
 
     this.input.on('pointermove', p => { this.ptr = { x: p.x, y: p.y }; this.aimAt(p); });
@@ -160,15 +171,41 @@ export class Play extends Phaser.Scene {
       if (over.includes(this.tMenu)) { this.menu(); return; }
       if (over.includes(this.tSave)) { this.savePicture(); return; }
       const pick = this.pickerAt(p.x, p.y); if (pick) { this.setColor(pick); return; }
-      if (this.state === 'over') { this.goto(this.won ? this.li + 1 : this.li); return; }
-      if (p.rightButtonDown()) { this.cycle(); return; }   // (only works before the shot)
+      if (this.state === 'over') { // only the buttons move on, so a stray click does not leave the picture
+        if (over.includes(this.tNext)) this.next(); else if (over.includes(this.tRetry)) this.goto(this.li);
+        return;
+      }
+      if (p.rightButtonDown()) { this.cycle(); return; }
       if (this.state === 'aim') { this.aimAt(p); this.startCharge(); }
     });
     this.input.on('pointerup', () => this.release());
     this.input.on('gameout', () => this.release());
-    this.input.on('wheel', (p, o, dx, dy) => { if (this.state === 'aim') this.cycle(dy > 0 ? 1 : -1); });
-    // only when entering from the level select: R / N / P and "next level" restart this scene without the flag
-    if (this.showTutorial) this.scene.launch('tutorial');
+    this.input.on('wheel', (p, o, dx, dy) => this.cycle(dy > 0 ? 1 : -1));
+  }
+
+  // the result screen's NEXT LEVEL button; after the last level it is LEVELS
+  next() { if (this.li + 1 < LEVELS.length) this.goto(this.li + 1); else this.menu(); }
+  // a big rounded button of the result screen
+  button(x, y, label, size, fill, hover) {
+    const bg = this.add.graphics();   // drawn apart from the text: a text background cannot have round corners
+    const t = this.add.text(x, y, label, { fontFamily: FONT, fontSize: size + 'px', fontStyle: '800', color: '#2b2722', padding: { x: Math.round(size * 0.7), y: Math.round(size * 0.4) } })
+      .setOrigin(0.5).setInteractive({ useHandCursor: true });
+    const box = t.getBounds(), paint = c => bg.clear().fillStyle(c, 1).fillRoundedRect(box.x, box.y, box.width, box.height, 10);
+    paint(fill);
+    t.on('pointerover', () => paint(hover)).on('pointerout', () => paint(fill));
+    return t;
+  }
+  showPrompt() {
+    const text = this.lesson ? promptText(this.lesson.current, this.frozen, TOUCH) : '';
+    this.tPrompt.setText(text).setVisible(!!text);
+  }
+  // tutorial: the step is done, put the next step's buckets on the board
+  nextStep() {
+    const now = this.waiting.filter(p => this.lesson.shows(p));
+    this.waiting = this.waiting.filter(p => !now.includes(p));
+    for (const p of now) { this.lv.pegs.push(p); p.spr.setVisible(true); p.ol.setVisible(true); }
+    this.showPrompt();
+    beep(784, 0.18, 'sine', 0.1);
   }
 
   noLevels() {
@@ -177,7 +214,7 @@ export class Play extends Phaser.Scene {
     this.add.text(40, 60, ['NO PLAYABLE LEVEL', '', ...(lines.length ? lines : ['src/levels/ has no level files'])].join('\n'),
       { fontFamily: FONT, fontSize: '16px', color: '#ffffff', wordWrap: { width: W - 80 } });
   }
-  menu() { this.scene.start('select', { level: this.li }); }
+  menu() { if (!this.locked || (this.state === 'over' && this.won)) this.scene.start('select', { level: this.li }); }
   goto(i) { this.scene.restart({ level: ((i % LEVELS.length) + LEVELS.length) % LEVELS.length }); }
 
   aimAt(p) { // aim before the shot, while charging it and while the ball flies (aiming the next one; no second ball)
@@ -195,25 +232,37 @@ export class Play extends Phaser.Scene {
     return k <= 1 ? k : 2 - k;
   }
   startCharge() {
-    if (this.state !== 'aim') return;
+    if (this.state !== 'aim' || (this.lesson && !this.lesson.canShoot())) return;
     if (!RULES.features.chargedShot) { this.state = 'charge'; this.charge = R.chargeTime / 2; this.shoot(); return; } // no charging: middle speed
     this.state = 'charge'; this.charge = 0; beep(200, 0.05, 'sine', 0.05); }
   release() { if (this.state === 'charge') this.shoot(); }
   shoot() {
     const c = Math.cos(this.aim), s = Math.sin(this.aim), pw = this.power(), v = R.launchMin + (R.launchMax - R.launchMin) * pw;
+    this.color = this.lesson?.startShot() ?? this.color;
     this.ball = { x: this.cx + c * 16, y: LY + s * 16, vx: c * v, vy: s * v, color: this.color };
-    this.balls--; this.hits = 0; this.tier = 0; this.jackpot = false; this.shotPts = 0; this.trail = []; this.slow = 0; this.acc = 0;
+    this.flown = 0; this.frozen = false;
+    if (!this.lesson) this.balls--;   // tutorials: the balls never run out
+    this.hits = 0; this.tier = 0; this.jackpot = false; this.shotPts = 0; this.trail = []; this.slow = 0; this.acc = 0;
     this.burst(this.ball.x, this.ball.y, colorOf(this.color), Math.round(10 + 30 * pw), 200 + 300 * pw, true); // muzzle burst, bigger with power
     this.state = 'fly'; beep(120 + 120 * pw, 0.15 + 0.1 * pw, 'square', 0.05 + 0.04 * pw);
     this.shake(60 + 80 * pw, 0.0015 + 0.003 * pw);
   }
-  // pick the ball colour: before the shot only. In flight only a colour-changer bucket changes it (afterHit).
+  // pick the ball colour: before the shot; also while it flies in levels with mid_flight_color
   cycle(dir = 1) { this.setColor(this.lv.colors ? (((this.color - 1 + dir) % this.lv.colors) + this.lv.colors) % this.lv.colors + 1 : 0); }
   setColor(c) {
-    if (!this.lv.colors || c < 1 || c > this.lv.colors) return;
-    if (this.state === 'aim' || this.state === 'charge') { this.color = c; beep(420 + c * 90, 0.06); return; }
+    if (!this.lv.colors || c < 1 || c > this.lv.colors || c === this.color) return;
+    const when = this.state === 'aim' || this.state === 'charge' ? 'aim' : this.state === 'fly' ? (this.frozen ? 'frozen' : 'fly') : null;
+    if (!when || (when !== 'aim' && !this.lv.midFlight) || (this.lesson && !this.lesson.canPick(c, when))) return;
+    this.color = c;
+    if (this.ball) this.repaintBall(c); else beep(420 + c * 90, 0.06);
+    this.frozen = false;
+    if (this.lesson?.picked(c)) this.nextStep(); else this.showPrompt();
   }
-
+  repaintBall(c) { // a new colour in flight: flash and sound
+    this.ball.color = this.color = c;
+    this.rings.push({ x: this.ball.x, y: this.ball.y, c: colorOf(c), t: 0, big: true });
+    beep(420 + c * 90, 0.12, 'sine', 0.1);
+  }
   pickerAt(x, y) { // colour picker dot under (x, y), or 0
     if (this.btns) { const i = this.btns.findIndex(b => Math.abs(x - b.x) < b.s / 2 + 12 && Math.abs(y - b.y) < b.s / 2 + 12); return i + 1; }
     for (let i = 1; i <= (this.lv?.colors || 0); i++) if (Math.hypot(x - (PICK.x0 + i * PICK.dx), y - PICK.y) < PICK.r + (TOUCH ? 6 : 0)) return i;
@@ -371,7 +420,8 @@ export class Play extends Phaser.Scene {
     if (rule.extraBalls > 0) { this.balls += rule.extraBalls; this.pop(p.x, p.y - 50, `+${rule.extraBalls} BALL`, '#ffb703', 24); beep(880, 0.2, 'sine', 0.1); }
     this.shake(big ? 110 : 40, big ? 0.004 : 0.0012);
     if (p.color && rule.changesColor) this.afterHit(p.color);
-    if (!this.targetsLeft().length) { this.endTurn(false); return true; }   // the last bucket: the level ends now, not when the ball lands
+    // the last bucket (of the level, or of a tutorial's board): the shot ends now, not when the ball lands
+    if (!this.targetsLeft().length || this.lesson?.boardClear(this.lv.pegs)) { this.endTurn(false); return true; }
   }
   // Big colour buttons inside the game (phones): tap one to pick the ball colour; a tap here never shoots
   drawButtons(g, aiming, canFlip, b) {
@@ -431,45 +481,41 @@ export class Play extends Phaser.Scene {
     else if (mode === 'next' && n) c = (cur % n) + 1;
     else if (mode === 'random' && n > 1) { c = 1 + Math.floor(Math.random() * (n - 1)); if (c >= cur) c++; }
     if (c === cur) return;
-    this.ball.color = this.color = c;
-    this.rings.push({ x: this.ball.x, y: this.ball.y, c: colorOf(c), t: 0, big: true });   // flash in the new colour
+    this.repaintBall(c);
     this.pop(this.ball.x, this.ball.y - 34, `→ ${colorName(c)}`, css(colorOf(c)), 26);
-    beep(420 + c * 90, 0.12, 'sine', 0.1);
   }
   targetsLeft() { return this.targets.filter(p => !p.gone); }
   endTurn(free) {
     this.ball = null; this.lastDrip = null; this.tBig.setAlpha(0);
     if (this.shotPts) { this.pop(W - 70, 112, '+' + this.shotPts.toLocaleString('en'), '#2b2722', 20, true); this.shotPts = 0; }
     if (free) { this.balls += RULES.catcher.freeBalls; this.pop(this.bucket, this.by - 34, 'FREE BALL', '#ffb703', 24); beep(660, 0.25, 'sine', 0.12); }
+    if (this.lesson) this.balls = R.balls;
     if (!this.targetsLeft().length) this.over(true);
     else if (this.balls <= 0) this.over(false);
-    else this.state = 'aim';
+    else { this.state = 'aim'; if (this.lesson?.shotEnded(this.lv.pegs)) this.nextStep(); }
   }
   over(win) {
     this.state = 'over'; this.won = win;
+    this.tPrompt.setVisible(false);
     const left_ = this.targetsLeft().length;
     if (win) for (let i = 0; i < 8; i++) this.burst(100 + Math.random() * (W - 200), 200 + Math.random() * 400, HUES[i % HUES.length], 30, 600, true); // fireworks
-    const left = win ? this.balls * RULES.scoring.leftoverBallPoints : 0;
+    // tutorials are not scored: finishing one is 3 stars, with no leftover-ball bonus and no star goals shown
+    const left = win && !this.lesson ? this.balls * RULES.scoring.leftoverBallPoints : 0;
     this.score += left;
-    const n = starsFor(win, this.score, this.th);
+    const n = this.lesson ? 3 : starsFor(win, this.score, this.th);
     if (win) saveBest(this.lv.file, n, this.score);
     this.add.rectangle(W / 2, H / 2, W, H, INK, 0.84);
     this.add.text(W / 2, H / 2 - 140, win ? 'LEVEL CLEARED' : 'LEVEL FAILED', { fontFamily: FONT, fontSize: '54px', fontStyle: '800', color: '#ffffff' }).setOrigin(0.5);
     const g = this.add.graphics();
     for (let i = 0; i < 3; i++) star(g, W / 2 + (i - 1) * 100, H / 2 - 34, 40, i < n ? GOLD : 0x3a3560);
     this.add.text(W / 2, H / 2 + 50, 'SCORE ' + this.score.toLocaleString('en'), { fontFamily: FONT, fontSize: '32px', fontStyle: '800', color: '#ffd23f' }).setOrigin(0.5);
-    this.add.text(W / 2, H / 2 + 92, win ? (left ? `+${left.toLocaleString('en')} for ${this.balls} ball(s) left  ·  ` : '') + `★★ at ${this.th.two.toLocaleString('en')}  ·  ★★★ at ${this.th.three.toLocaleString('en')}`
+    if (!this.lesson) this.add.text(W / 2, H / 2 + 92, win ? (left ? `+${left.toLocaleString('en')} for ${this.balls} ball(s) left  ·  ` : '') + `★★ at ${this.th.two.toLocaleString('en')}  ·  ★★★ at ${this.th.three.toLocaleString('en')}`
       : `out of balls with ${left_} bucket${left_ === 1 ? '' : 's'} left: clear every bucket to pass  ·  ★★ at ${this.th.two.toLocaleString('en')}  ·  ★★★ at ${this.th.three.toLocaleString('en')}`, { fontFamily: FONT, fontSize: '18px', color: '#b9b4e6' }).setOrigin(0.5);
-    const act = TOUCH ? 'tap' : 'click';
-    const next = win ? (this.li + 1 < LEVELS.length ? `${act} for the next level` : `${act} to start again from level 1`) : TOUCH ? 'tap to try again' : 'click or press R to try again';
-    this.add.text(W / 2, H / 2 + 140, next, { fontFamily: FONT, fontSize: TOUCH ? '30px' : '20px', color: '#ffffff' }).setOrigin(0.5);
-    if (!TOUCH) this.add.text(W / 2, H / 2 + 172, 'Esc: level select', { fontFamily: FONT, fontSize: '16px', color: '#b9b4e6' }).setOrigin(0.5);
-    const saveBg = this.add.graphics();   // drawn apart from the text: a text background cannot have round corners
-    this.tSave = this.add.text(W / 2, H / 2 + 290, 'SAVE PICTURE', { fontFamily: FONT, fontSize: TOUCH ? '83px' : '51px', fontStyle: '800', color: '#2b2722', padding: { x: 45, y: 26 } })
-      .setOrigin(0.5).setInteractive({ useHandCursor: true });
-    const box = this.tSave.getBounds(), paintBg = c => saveBg.clear().fillStyle(c, 1).fillRoundedRect(box.x, box.y, box.width, box.height, 10);
-    paintBg(0xb7e4a8);
-    this.tSave.on('pointerover', () => paintBg(0xd3f2c8)).on('pointerout', () => paintBg(0xb7e4a8));
+    this.tMenu.setVisible(true);
+    const by = H / 2 + 158, size = TOUCH ? 48 : 30, dx = TOUCH ? 215 : 135;
+    this.tRetry = this.button(W / 2 - (win ? dx : 0), by, 'RETRY', size, 0xf4f0ea, WHITE);
+    if (win) this.tNext = this.button(W / 2 + dx, by, this.li + 1 < LEVELS.length ? 'NEXT LEVEL' : 'LEVELS', size, GOLD, 0xffd166);
+    this.tSave = this.button(W / 2, H / 2 + 290, 'SAVE PICTURE', TOUCH ? 83 : 51, 0xb7e4a8, 0xd3f2c8);
     this.children.bringToTop(this.tMenu);
     beep(win ? 523 : 160, 0.4, 'triangle', 0.12);
   }
@@ -528,13 +574,16 @@ export class Play extends Phaser.Scene {
       if (k >= 1) this.endTurn(true);
     }
     let scale = 1;
-    if (this.state === 'fly') {
+    if (this.state === 'fly' && !this.frozen) {
       const l = this.targetsLeft();
       if (l.length === 1 && Math.hypot(l[0].x - this.ball.x, l[0].y - this.ball.y) < R.slowmoRadius) scale = R.lastSlowmo;
       this.tBig.setAlpha(scale < 1 ? 1 : Math.max(0, this.tBig.alpha - 0.05));
       this.acc += Math.min(delta, 50) / 1000 * scale;
       const hh = 1 / 240;
-      while (this.acc >= hh && this.state === 'fly') { this.acc -= hh; this.physics(hh); }
+      while (this.acc >= hh && this.state === 'fly') {
+        if (this.lesson?.shouldFreeze(this.flown, this.ball, this.lv.pegs)) { this.frozen = true; this.acc = 0; this.showPrompt(); break; }
+        this.acc -= hh; this.flown += hh; this.physics(hh);
+      }
       if (this.ball) {
         if (RULES.features.paintTrail) this.drip(this.ball);
         if (RULES.features.confetti && Math.random() < 0.9) this.burst(this.ball.x, this.ball.y, colorOf(this.ball.color), 0.5, 60, true); // sparkle trail
@@ -615,19 +664,24 @@ export class Play extends Phaser.Scene {
     this.cnTip.setVisible(cannon).setPosition(X + c * rec, LY + s * rec).setRotation(this.aim).setTint(bc);
     this.aimSpr.setVisible(aiming).setPosition(X + c * rec, LY + s * rec).setScale(R.ballR * 2.3 / 64);
     if (aiming) this.setArt(this.aimSpr, 'ball', this.color);
-    // paint tray at the bottom: catch the ball for a free one
-    if (RULES.catcher.enabled) {
-    g.fillStyle(0x000000, 0.12).fillRoundedRect(this.bucket - R.bw / 2 + 3, this.by + 2, R.bw, 26, 8);
-    g.fillStyle(TRAY.body, 1).fillRoundedRect(this.bucket - R.bw / 2, this.by - 4, R.bw, 26, 8);
-    g.fillStyle(TRAY.rim, 1).fillRoundedRect(this.bucket - R.bw / 2 + 6, this.by - 4, R.bw - 12, 8, 4);
-    }
-    // colour picker (click a colour, or Space / wheel / 1-9): before the shot only
-    const canFlip = false;   // the colour can no longer be changed in flight
+    // free-ball catcher at the bottom: catch the ball for a free one
+    this.tray.setVisible(RULES.catcher.enabled).setPosition(this.bucket, this.by - 4).setScale(R.bw / this.tray.width);
+    // colour picker (click a colour, or Space / wheel / 1-9): also in flight with mid_flight_color
+    const canFlip = this.lv.midFlight && this.state === 'fly';
     if (this.btns && this.lv.colors) this.drawButtons(g, aiming, canFlip, b);
     else if (aiming || this.state === 'fly' || this.state === 'return') for (let i = 1; i <= this.lv.colors; i++) {
-      const x = PICK.x0 + i * PICK.dx, y = PICK.y, cur = i === (b ? b.color : this.color), a = aiming ? 1 : 0.3, r = PICK.r;
+      const x = PICK.x0 + i * PICK.dx, y = PICK.y, cur = i === (b ? b.color : this.color), a = aiming || canFlip ? 1 : 0.3, r = PICK.r;
       if (cur) g.fillStyle(INK, a).fillRect(x - r + 1, y - r + 1, 2 * r - 2, 2 * r - 2).fillStyle(WALL, 1).fillRect(x - r + 3, y - r + 3, 2 * r - 6, 2 * r - 6);
       const w = (cur ? 1.27 : 0.9) * r; g.fillStyle(colorOf(i), a).fillRect(x - w / 2, y - w / 2, w, w);
+    }
+    this.drawPickHint(g, T);
+    // tutorial: a pulsing ring round the buckets this step asks for
+    if (this.lesson && this.state !== 'over') {
+      for (const p of this.lv.pegs) {
+        if (p.gone || p.step !== this.lesson.n) continue;
+        const rr = R.pegR + 18 + 5 * Math.sin(T * 6);
+        g.lineStyle(6, INK, 0.8).strokeCircle(p.x, p.y, rr); g.lineStyle(3, WHITE, 1).strokeCircle(p.x, p.y, rr);
+      }
     }
     // ball and trail
     if (b) {
@@ -652,10 +706,9 @@ export class Play extends Phaser.Scene {
     const cc = b ? b.color : this.color;
     if (cc !== this.badgeColor) {
       if (this.badgeColor !== -1) this.tweens.add({ targets: this.badge, scale: this.badgeBase * 1.4, duration: 130, yoyo: true });
-      this.badgeColor = cc; this.setArt(this.badge, 'ball', cc); this.badgeTxt.setText(cc ? colorName(cc) : '').setColor(css(cc ? colorOf(cc) : INK));
+      this.badgeColor = cc; this.setArt(this.badge, 'ball', cc);
     }
     this.badge.setVisible(this.lv.colors > 0); this.halo(this.badge, this.badgeOl, this.badgeBase * 1);
-    this.badgeTxt.setVisible(this.lv.colors > 0);
     const fg = this.fg; fg.clear();
     for (const q of this.parts) {
       const al = Math.min(1, q.l * 2.2);
@@ -664,36 +717,45 @@ export class Play extends Phaser.Scene {
     }
     // HUD: balls as dots
     for (let i = 0; i < Math.min(this.balls, 20); i++) { g.fillStyle(INK, 0.85); g.fillCircle(IN + 8 + i * 20, ROW.a + 18, 7); }
-    const tl = this.targetsLeft().length;
-    this.tStars.setText(`★ CLEAR ALL   ★★ ${this.th.two.toLocaleString('en')}   ★★★ ${this.th.three.toLocaleString('en')}`);
+    const tl = this.targetsLeft().length - this.waiting.length;   // tutorials: only the buckets on the board
+    this.tStars.setText(this.lesson ? '' : `★ CLEAR ALL   ★★ ${this.th.two.toLocaleString('en')}   ★★★ ${this.th.three.toLocaleString('en')}`);
     const C = RULES.scoring.combo, nextT = C.enabled && this.tiers().find(t => this.hits < t[0]);
     const gNow = this.state === 'fly' && this.ball ? gravityFactor(this.ball) : 1;
-    if (TOUCH) { // phones: short line, no keyboard hints
+    const power = this.state === 'charge' ? Math.round(this.power() * 100) : null;
+    if (TOUCH) { // phones: short line
       const parts = [`BUCKETS ${tl}`];
       if (this.state === 'fly') { if (C.enabled) parts.push(`HITS ${this.hits} ×${this.comboMult()}`); if (gNow < 1) parts.push(`G ${Math.round(gNow * 100)}%`); }
-      else parts.push(this.state === 'charge' ? `POWER ${Math.round(this.power() * 100)}%` : 'HOLD · LET GO');
+      else if (power !== null) parts.push(`POWER ${power}%`);
       this.tSub.setText(parts.join('  ·  ')); this.tScore.setText(this.score.toLocaleString('en')); return;
     }
     const lowTxt = gNow < 1 ? `   ·   GRAVITY ${Math.round(gNow * 100)}%` + (this.ball.lowT < R.lowGHold ? ` (BACK IN ${(R.lowGHold - this.ball.lowT).toFixed(1)}s)` : ' ↑') : '';
     const comboTxt = lowTxt + (this.state !== 'fly' || !C.enabled ? '' : `   ·   HITS ${this.hits}   ·   COMBO ×${this.comboMult()}`
       + (nextT ? `   ·   ×${nextT[1]} IN ${nextT[0] - this.hits}` : !this.jackpot && C.jackpotHits > this.hits ? `   ·   JACKPOT IN ${C.jackpotHits - this.hits}` : ''));
-    this.tSub.setText(`BUCKETS ${tl}` + comboTxt + (this.state === 'fly' ? '' : this.state === 'charge' ? `   ·   POWER ${Math.round(this.power() * 100)}%`
-      : `   ·   HOLD TO CHARGE, LET GO TO SHOOT` + (this.lv.colors ? `   ·   SPACE, WHEEL OR 1-${this.lv.colors}: COLOUR` : '')));
+    this.tSub.setText(`BUCKETS ${tl}` + comboTxt + (power !== null ? `   ·   POWER ${power}%` : ''));
     this.tScore.setText(this.score.toLocaleString('en'));
+  }
+  // tutorial: a pulsing ring and arrow on the colour the step asks for
+  drawPickHint(g, T) {
+    const s = this.lesson?.current;
+    if (this.state === 'over' || !s?.pick || (s.freezeAt && !this.frozen)) return;
+    const q = this.btns?.[s.pick - 1];
+    const x = q ? q.x : PICK.x0 + s.pick * PICK.dx, y = q ? q.y : PICK.y, r = (q ? q.s / 2 + 12 : PICK.r + 3) + 4 * Math.sin(T * 7);
+    g.lineStyle(7, INK, 0.9).strokeCircle(x, y, r); g.lineStyle(3, WHITE, 1).strokeCircle(x, y, r);
+    const above = !!q && PORTRAIT, tip = above ? y - r - 6 : y + r + 6, back = above ? -26 : 26;   // phone upright: from above
+    g.fillStyle(INK, 1).fillTriangle(x, tip, x - 15, tip + back, x + 15, tip + back);
   }
 }
 
 // Keyboard: Space next colour · 1-9 pick colour · hold Enter to charge, release to shoot · ←/→ aim · R restart · N/P next/previous level · Esc level select
 window.addEventListener('keydown', e => {
   const sc = KEY.scene; if (!sc) return;
-  if (KEY.tutorial) { if (!e.repeat) KEY.tutorial.next(); return; }   // tutorial on screen: any key moves on
   if (e.code === 'Escape') { sc.menu(); return; }
   if (sc.state === 'none') return;
   if (e.code === 'Space') { e.preventDefault(); sc.cycle(); }
   else if (/^Digit[1-9]$/.test(e.code)) sc.setColor(+e.code.slice(5));
   else if (e.code === 'KeyR') sc.goto(sc.li);
-  else if (e.code === 'KeyN') sc.goto(sc.li + 1);
-  else if (e.code === 'KeyP') sc.goto(sc.li - 1);
+  else if (e.code === 'KeyN' && (!sc.locked || (sc.state === 'over' && sc.won))) sc.goto(sc.li + 1);
+  else if (e.code === 'KeyP' && !sc.locked) sc.goto(sc.li - 1);
   else if (e.code === 'Enter' && !e.repeat) sc.startCharge();
   else if (e.code === 'ArrowLeft' || e.code === 'ArrowRight') { e.preventDefault(); HELD[e.code] = true; }
 });

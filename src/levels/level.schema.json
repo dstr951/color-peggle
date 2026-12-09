@@ -22,6 +22,16 @@
       "type": "integer",
       "minimum": 0
     },
+    "mid_flight_color": {
+      "description": "true = the player may change the ball's colour while it flies.",
+      "type": "boolean"
+    },
+    "tutorial": {
+      "description": "Makes this a tutorial level running the named steps (src/game/lesson.js). Leave out for a normal level.",
+      "type": "string",
+      "enum": ["basics", "midflight"],
+      "examples": ["basics", "midflight"]
+    },
     "pegs": {
       "type": "array",
       "items": { "$ref": "#/$defs/peg" }
@@ -51,7 +61,8 @@
     "wallType": {
       "description": "How a line or dot bounces the ball. Left out means normal.",
       "type": "string",
-      "enum": ["normal", "bouncy"]
+      "enum": ["normal", "bouncy"],
+      "default": "normal"
     },
     "peg": {
       "type": "object",
@@ -60,7 +71,8 @@
         "x": { "type": "number" },
         "y": { "type": "number" },
         "type": { "$ref": "#/$defs/type" },
-        "color": { "$ref": "#/$defs/color" }
+        "color": { "$ref": "#/$defs/color" },
+        "step": { "description": "Tutorial levels only: the step at which the peg appears (1 = from the start).", "type": "integer", "minimum": 1 }
       },
       "additionalProperties": false
     },

@@ -190,7 +190,7 @@ export const RULES = {
     1: { asset: 'bucket_red_0001.png',    color: '#ca0101' },
     2: { asset: 'bucket_blue_0001.png',   color: '#002b9c' },
     3: { asset: 'bucket_yellow_0001.png', color: '#ffb92e' },
-    4: { asset: 'bucket_green_0001.png',  color: '#6eff00' },
+    4: { asset: 'bucket_green_0001.png',  color: '#519320' },
   },
 };
 
