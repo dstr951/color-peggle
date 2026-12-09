@@ -89,7 +89,8 @@ export function attachTools(canvas, view) {
         const m = curveMid(orig);
         const p = snapPoint({ x: m.x + dx, y: m.y + dy });
         resetTo(obj, orig);
-        bendTo(obj, p.x, p.y, level.width, level.height);
+        // with snapping on, the grid may have no point near the chord's middle, so allow most of a cell
+        bendTo(obj, p.x, p.y, level.width, level.height, state.grid.snap ? state.grid.size * 0.75 : 1);
       } else if (hit.handle) {
         const p = snapPoint({ x: orig[`x${hit.handle}`] + dx, y: orig[`y${hit.handle}`] + dy });
         resetTo(obj, orig);

@@ -52,15 +52,15 @@ export function createView(canvas) {
     if (selection?.kind === 'lines') {
       const l = level.lines[selection.index];
       if (l) {
-        for (const end of [1, 2]) {
-          if (Math.hypot(px - sx(l[`x${end}`]), py - sy(l[`y${end}`])) <= HANDLE + 3) {
-            return { kind: 'lines', index: selection.index, handle: end };
-          }
-        }
+        // the nearest handle wins, so the middle one stays reachable on a short line
         const m = curveMid(l);
-        if (Math.hypot(px - sx(m.x), py - sy(m.y)) <= HANDLE + 3) {
-          return { kind: 'lines', index: selection.index, handle: 'bend' };
-        }
+        const handles = [
+          { handle: 1, x: l.x1, y: l.y1 },
+          { handle: 2, x: l.x2, y: l.y2 },
+          { handle: 'bend', x: m.x, y: m.y },
+        ].map((h) => ({ ...h, d: Math.hypot(px - sx(h.x), py - sy(h.y)) }));
+        const near = handles.filter((h) => h.d <= HANDLE + 3).sort((a, b) => a.d - b.d)[0];
+        if (near) return { kind: 'lines', index: selection.index, handle: near.handle };
       }
     }
     const r = pegRadius(level) + 3;

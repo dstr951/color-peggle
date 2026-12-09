@@ -88,6 +88,18 @@ describe('editing helpers', () => {
     translate(l, 5, 5);
     expect(l).toEqual({ x1: 15, y1: 15, x2: 55, y2: 15, cx: 35, cy: 10 });
   });
+  it('clampDelta never pushes a line that is already outside the level further out, or yanks it back', () => {
+    const l = { x1: 188, y1: 433, x2: 1264, y2: 433, cx: 3000, cy: 0 }; // control point outside (width 1000)
+    expect(clampDelta(l, -1, 0, 1000, 800)).toEqual({ dx: -1, dy: 0 }); // moving back in is allowed
+    expect(clampDelta(l, 5, 0, 1000, 800)).toEqual({ dx: 0, dy: 0 }); // moving further out is not
+  });
+  it('bendTo straightens within the given distance', () => {
+    const l = { x1: 100, y1: 400, x2: 1175, y2: 400 }; // middle at 637.5, between grid points 625 and 650
+    bendTo(l, 650, 400, 2000, 800, 25 * 0.75);
+    expect(isCurved(l)).toBe(false);
+    bendTo(l, 650, 350, 2000, 800, 25 * 0.75);
+    expect(isCurved(l)).toBe(true);
+  });
   it('moveEnd moves the control point by half the move', () => {
     const l = { x1: 0, y1: 100, x2: 200, y2: 100, cx: 100, cy: 0 };
     moveEnd(l, 2, 300, 100, W, H);
@@ -130,7 +142,7 @@ describe('physics on a curved wall', () => {
       step(b, { pegs: [], lines }, 1 / 60, () => false);
       lowest = Math.max(lowest, b.y);
     }
-    expect(lowest).toBeLessThan(500 - 3 + R.ballR + 1); // never past the bottom of the curve
+    expect(lowest).toBeLessThanOrEqual(500 - R.ballR - R.lineW / 2 + 2); // resting on the curve, never sunk into it
     expect(b.y).toBeGreaterThan(400); // it fell into the bowl
     expect(b.x).toBeGreaterThan(300);
     expect(b.x).toBeLessThan(700);

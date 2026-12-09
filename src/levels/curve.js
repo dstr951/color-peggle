@@ -64,11 +64,12 @@ export function straighten(l) {
 
 /**
  * Bends the line so its curve passes through (mx, my) at the middle. The control point is kept inside the
- * level (width x height). A target within 1 unit of the straight middle straightens the line instead.
+ * level (width x height). A target within `straightenWithin` units of the straight middle (default 1)
+ * straightens the line instead.
  */
-export function bendTo(l, mx, my, width, height) {
+export function bendTo(l, mx, my, width, height, straightenWithin = 1) {
   const mid = { x: (l.x1 + l.x2) / 2, y: (l.y1 + l.y2) / 2 };
-  if (Math.hypot(mx - mid.x, my - mid.y) < 1) return straighten(l);
+  if (Math.hypot(mx - mid.x, my - mid.y) < straightenWithin) return straighten(l);
   const c = controlFor(l, mx, my);
   l.cx = round2(clampTo(c.cx, width));
   l.cy = round2(clampTo(c.cy, height));
@@ -90,7 +91,8 @@ export function translate(l, dx, dy) {
 export function clampDelta(l, dx, dy, width, height) {
   const xs = [l.x1, l.x2], ys = [l.y1, l.y2];
   if (isCurved(l)) { xs.push(l.cx); ys.push(l.cy); }
-  const range = (vs, size, d) => Math.min(size - Math.max(...vs), Math.max(-Math.min(...vs), d));
+  // A point already outside the level may not move further out, but moving back in stays free.
+  const range = (vs, size, d) => Math.min(Math.max(0, size - Math.max(...vs)), Math.max(Math.min(0, -Math.min(...vs)), d));
   return { dx: range(xs, width, dx), dy: range(ys, height, dy) };
 }
 
