@@ -34,7 +34,8 @@ export const PORTRAIT = TOUCH && vh > vw * 1.15;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, Math.round(v)));
 // The top stats bar (title, score, balls, level, colour picker) sits inside a wooden frame HUD_H tall; the cannon starts below it.
 // The board keeps its old size: everything below the bar is the old layout moved down by SHIFT.
-export const HUD_H = TOUCH ? 166 : 132;
+// Frame border is 24px; content keeps 12px more padding inside it, in three rows (see ROW in scene.js).
+export const HUD_H = TOUCH ? 190 : 158;
 export const LY = HUD_H + 62;                // launcher centre (it slides, see cannonSweep); the charge meter arcs 56px above it
 const SHIFT = LY - 112;
 export const W = TOUCH && !PORTRAIT ? clamp((920 + SHIFT) * vw / vh, 1000, 2100) : 1000;
