@@ -2,13 +2,15 @@
   "$schema": "./level.schema.json",
   "width": 1600,
   "height": 900,
-  "max_colors": 2,
+  "max_colors": 3,
   "tutorial": "basics",
   "pegs": [
     { "x": 800, "y": 520, "type": "normal", "color": 0, "step": 1 },
     { "x": 1060, "y": 560, "type": "normal", "color": 1, "step": 3 },
     { "x": 540, "y": 560, "type": "normal", "color": 2, "step": 4 },
-    { "x": 800, "y": 650, "type": "changer", "color": 1, "step": 5 }
+    { "x": 800, "y": 650, "type": "changer", "color": 1, "step": 5 },
+    { "x": 650, "y": 540, "type": "normal", "color": 1, "step": 6 },
+    { "x": 950, "y": 690, "type": "normal", "color": 3, "step": 6 }
   ],
   "lines": []
 }
