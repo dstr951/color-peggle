@@ -25,5 +25,7 @@ export const W = 1000, H = 920;
 export const LX = W / 2, LY = 112;           // launcher centre (it slides, see cannonSweep)
 export const BY = H - 70;                     // paint tray (free-ball catcher) line; its width is R.bw
 export const AREA = { x: 20, y: 150, w: 960, h: 650 };
-export const NAME = 'SPLATTER';             // the game's name
+export const NAME = 'SPLATTER';
+// a phone or tablet (finger, no mouse): bigger buttons and text, shorter hints, fewer particles on screen at once
+export const TOUCH = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;             // the game's name
 export const FONT = 'Rubik, "Arial Black", sans-serif';

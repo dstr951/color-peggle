@@ -1,14 +1,15 @@
 // Level select: one card per level in src/levels/ (see levels.js), with a small preview of its pegs and walls
 // and the best stars/score saved on this device. Click a card (or arrows + Enter) to play it.
 import Phaser from 'phaser';
-import { W, H, AREA, FONT } from './rules.js';
+import { W, H, AREA, FONT, NAME, TOUCH } from './rules.js';
 import { LEVELS, LEVEL_ERRORS, loadBest } from './levels.js';
 import { colorOf } from './colors.js';
 import { beep, star } from './fx.js';
-import { KEY } from './scene.js';
+import { KEY, syncBar } from './scene.js';
 
 const WALL = 0xddd6cd, INK = 0x2b2722, GOLD = 0xffb703;
-const COLS = 3, CW = 290, PH = Math.round(CW * AREA.h / AREA.w), CH = PH + 64, GAP = 24, TOP = 150;
+// phones: 2 big cards a row; computers: 3
+const COLS = TOUCH ? 2 : 3, CW = TOUCH ? 440 : 290, PH = Math.round(CW * AREA.h / AREA.w), CH = PH + (TOUCH ? 84 : 64), GAP = 24, TOP = 150;
 
 export class LevelSelect extends Phaser.Scene {
   constructor() { super('select'); }
@@ -16,13 +17,14 @@ export class LevelSelect extends Phaser.Scene {
 
   create() {
     KEY.scene = null; // the play scene's keys are off here
+    syncBar(null);    // no colour buttons on this screen
     this.cameras.main.setScroll(0, 0);
     this.add.rectangle(0, 0, W, H, WALL).setOrigin(0).setScrollFactor(0);
     const st = { fontFamily: FONT, fontStyle: '800', color: '#2b2722' };
     const head = o => o.setScrollFactor(0).setDepth(10); // header stays put above the scrolling cards
     head(this.add.rectangle(0, 0, W, TOP - 16, WALL).setOrigin(0));
-    head(this.add.text(W / 2, 54, 'COLOR PEGGLE', { ...st, fontSize: '52px' }).setOrigin(0.5));
-    head(this.add.text(W / 2, 104, 'PICK A LEVEL', { ...st, fontSize: '18px', fontStyle: '500', color: '#6b6259' }).setOrigin(0.5));
+    head(this.add.text(W / 2, 54, NAME, { ...st, fontSize: '52px' }).setOrigin(0.5));
+    head(this.add.text(W / 2, 104, TOUCH ? 'TAP A LEVEL' : 'PICK A LEVEL', { ...st, fontSize: TOUCH ? '26px' : '18px', fontStyle: '500', color: '#6b6259' }).setOrigin(0.5));
     if (LEVEL_ERRORS.length) this.add.text(W / 2, H - 10, `${LEVEL_ERRORS.length} level file(s) skipped: see the browser console`,
       { ...st, fontSize: '13px', fontStyle: '500', color: '#b5470b' }).setOrigin(0.5, 1).setScrollFactor(0).setDepth(10);
     if (!LEVELS.length) {
@@ -38,15 +40,17 @@ export class LevelSelect extends Phaser.Scene {
       const x = (W - inRow * CW - (inRow - 1) * GAP) / 2 + (i % COLS) * (CW + GAP), y = TOP + Math.floor(i / COLS) * (CH + GAP);
       const g = this.add.graphics();
       this.preview(g, lv, x, y);
-      this.add.text(x + 12, y + PH + 10, `${i + 1}. ${lv.name.toUpperCase()}`, { ...st, fontSize: '17px' });
+      this.add.text(x + 12, y + PH + 10, `${i + 1}. ${lv.name.toUpperCase()}`, { ...st, fontSize: TOUCH ? '26px' : '17px' });
       const b = best[lv.file];
       const sg = this.add.graphics();
-      for (let k = 0; k < 3; k++) star(sg, x + 22 + k * 22, y + PH + 46, 9, b && k < b.stars ? GOLD : 0xc4bbb0);
-      if (b?.score) this.add.text(x + CW - 12, y + PH + 46, 'BEST ' + b.score.toLocaleString('en'),
-        { ...st, fontSize: '13px', fontStyle: '500', color: '#6b6259' }).setOrigin(1, 0.5);
+      const sy = y + PH + (TOUCH ? 62 : 46), sr = TOUCH ? 13 : 9;
+      for (let k = 0; k < 3; k++) star(sg, x + 22 + k * sr * 2.4, sy, sr, b && k < b.stars ? GOLD : 0xc4bbb0);
+      if (b?.score) this.add.text(x + CW - 12, sy, 'BEST ' + b.score.toLocaleString('en'),
+        { ...st, fontSize: TOUCH ? '20px' : '13px', fontStyle: '500', color: '#6b6259' }).setOrigin(1, 0.5);
       const hit = this.add.zone(x, y, CW, CH).setOrigin(0).setInteractive({ useHandCursor: true });
-      hit.on('pointerover', () => this.pick(i));
-      hit.on('pointerdown', () => this.play(i));
+      hit.on('pointerover', () => { if (!TOUCH) this.pick(i); });
+      // a tap plays the level; a finger that moved was scrolling the list, not choosing
+      hit.on('pointerup', p => { if (Math.abs(p.y - p.downY) < 14 && Math.abs(p.x - p.downX) < 14) this.play(i); });
       return { x, y };
     });
     // scroll when there are more levels than fit on the screen
@@ -56,6 +60,11 @@ export class LevelSelect extends Phaser.Scene {
     this.pick(this.sel, true);
 
     this.input.on('wheel', (p, o, dx, dy) => this.scrollTo(this.cameras.main.scrollY + dy));
+    // drag the list with a finger (or the mouse)
+    let drag = null;
+    this.input.on('pointerdown', p => { drag = { y: p.y, s: this.cameras.main.scrollY }; });
+    this.input.on('pointermove', p => { if (drag && p.isDown) this.scrollTo(drag.s - (p.y - drag.y)); });
+    this.input.on('pointerup', () => { drag = null; });
 
     this.input.keyboard.on('keydown', e => {
       const n = LEVELS.length, k = e.code;

@@ -128,3 +128,10 @@ How this shapes level design:
 
 The game opens on the level select: one card per playable file in `src/levels/` (sorted by file name), with a
 preview and the best stars and score on this device. Click a card, or use the arrow keys and Enter.
+
+## Phones and tablets
+- Touch: hold a finger to charge and aim (drag to aim while holding), let go to shoot; tap during the flight to change colour.
+- Held upright: big colour buttons under the board. Held sideways: a column of them at the left, when there is room.
+- The settings panel opens as a sheet from the ⚙ button (closed at start on small screens); full screen button where the browser allows it.
+- Bigger, shorter top-bar text, a big "◀ LEVELS" button, level select with 2 big cards a row and finger scrolling (a drag never starts a level).
+- The page never scrolls, zooms or selects text under the game; sound starts on the first touch; fewer particles alive at once (1800) to stay smooth.

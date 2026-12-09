@@ -6,6 +6,7 @@ export function beep(f, d = 0.09, type = 'triangle', v = 0.12) {
   if (!RULES.features.sound) return;
   try {
     AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+    if (AC.state === 'suspended') AC.resume(); // phones start audio muted until a touch
     const o = AC.createOscillator(), g = AC.createGain(), t = AC.currentTime;
     o.type = type; o.frequency.value = f;
     g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.001, t + d);

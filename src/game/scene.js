@@ -1,7 +1,7 @@
 // The play scene: turn flow, scoring, input and everything the player sees.
 // Rules/tuning → rules.js · ball movement → physics.js · colours → colors.js · levels → src/levels/*.json
 import Phaser from 'phaser';
-import { R, W, H, LX, LY, BY, FONT, NAME } from './rules.js';
+import { R, W, H, LX, LY, BY, FONT, NAME, TOUCH } from './rules.js';
 import { step, pegForce, gravityFactor } from './physics.js';
 import { colorOf, paintOf, css, HUES } from './colors.js';
 import { LEVELS, LEVEL_ERRORS, playOf, saveBest } from './levels.js';
@@ -15,6 +15,8 @@ const ART = Object.fromEntries(Object.entries(
 ).map(([path, url]) => [path.split('/').pop(), url]));
 
 export const KEY = { scene: null };
+// colour picker buttons under the score line: big enough for a finger on phones
+const PICK = TOUCH ? { x0: 12, dx: 54, y: 104, r: 22 } : { x0: 20, dx: 24, y: 86, r: 12 };
 // The board is a wall (#ddd6cd); a paint bucket at the top throws the paint ball at it.
 const WALL = 0xddd6cd, INK = 0x2b2722, WHITE = 0xffffff, GOLD = 0xffb703;
 const lerpColor = (a, b, t) => {
@@ -103,13 +105,14 @@ export class Play extends Phaser.Scene {
     this.fg = this.add.graphics();                // particles over the ball
 
     const st = { fontFamily: FONT, fontSize: '22px', fontStyle: '800', color: '#2b2722' };
-    this.tScore = this.add.text(W - 20, 14, '0', { ...st, fontSize: '30px' }).setOrigin(1, 0);
-    this.tSub = this.add.text(20, 50, '', { ...st, fontSize: '14px', fontStyle: '500', color: '#6b6259' });
+    this.tScore = this.add.text(W - 20, 14, '0', { ...st, fontSize: TOUCH ? '40px' : '30px' }).setOrigin(1, 0);
+    this.tSub = this.add.text(20, 50, '', { ...st, fontSize: TOUCH ? '24px' : '14px', fontStyle: TOUCH ? '800' : '500', color: '#6b6259' });
     this.add.text(W / 2, 12, NAME, { ...st, fontSize: '30px', color: '#ffffff', stroke: '#2b2722', strokeThickness: 7 }).setOrigin(0.5, 0)
       .setTint(HUES[0], HUES[2], HUES[1], HUES[3]);
-    this.add.text(W - 20, 52, `LEVEL ${this.li + 1}/${LEVELS.length} · ${this.lv.name.toUpperCase()}`, { ...st, fontSize: '14px', fontStyle: '500', color: '#6b6259' }).setOrigin(1, 0);
+    this.add.text(W - 20, TOUCH ? 64 : 52, TOUCH ? `LEVEL ${this.li + 1}/${LEVELS.length}` : `LEVEL ${this.li + 1}/${LEVELS.length} · ${this.lv.name.toUpperCase()}`, { ...st, fontSize: TOUCH ? '22px' : '14px', fontStyle: '500', color: '#6b6259' }).setOrigin(1, 0);
     if (LEVEL_ERRORS.length) this.add.text(W / 2, H - 6, `${LEVEL_ERRORS.length} level file(s) skipped: see the browser console`, { ...st, fontSize: '13px', fontStyle: '500', color: '#b5470b' }).setOrigin(0.5, 1);
-    this.tMenu = this.add.text(W - 20, 72, '◀ LEVELS (ESC)', { ...st, fontSize: '13px', fontStyle: '800', color: '#6b6259' })
+    this.tMenu = this.add.text(W - 20, TOUCH ? 92 : 72, TOUCH ? '◀ LEVELS' : '◀ LEVELS (ESC)', { ...st, fontSize: TOUCH ? '26px' : '13px', fontStyle: '800', color: '#6b6259',
+      ...(TOUCH ? { backgroundColor: '#e9e2d8', padding: { x: 14, y: 8 } } : {}) })
       .setOrigin(1, 0).setInteractive({ useHandCursor: true })
       .on('pointerover', () => this.tMenu.setColor('#2b2722')).on('pointerout', () => this.tMenu.setColor('#6b6259'));
     this.tBig = this.add.text(W / 2, H / 2 - 240, 'LAST TARGET!', { ...st, fontSize: '44px', color: '#ffb703', stroke: '#2b2722', strokeThickness: 10 }).setOrigin(0.5).setAlpha(0);
@@ -170,7 +173,7 @@ export class Play extends Phaser.Scene {
   }
 
   pickerAt(x, y) { // colour picker dot under (x, y), or 0
-    for (let i = 1; i <= (this.lv?.colors || 0); i++) if (Math.hypot(x - (20 + i * 24), y - 86) < 12) return i;
+    for (let i = 1; i <= (this.lv?.colors || 0); i++) if (Math.hypot(x - (PICK.x0 + i * PICK.dx), y - PICK.y) < PICK.r + (TOUCH ? 6 : 0)) return i;
     return 0;
   }
   shake(d, i) { if (RULES.features.screenShake) this.cameras.main.shake(d, i); }
@@ -186,7 +189,8 @@ export class Play extends Phaser.Scene {
       this.parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 80, l: 0.4 + Math.random() * (mix ? 0.6 : 0.35),
         c: col, r: 1.5 + Math.random() * 3.5, sq: mix && Math.random() < 0.35, rot: Math.random() * 6.3, spin: (Math.random() - 0.5) * 18 });
     }
-    if (this.parts.length > 4000) this.parts.splice(0, this.parts.length - 4000);
+    const cap = TOUCH ? 1800 : 4000; // phones: fewer particles alive at once keeps it smooth
+    if (this.parts.length > cap) this.parts.splice(0, this.parts.length - cap);
   }
   drip(b) { // the flying ball paints its colour on the wall the whole way (stays); with pollock: a thin wobbly drip
     const last = this.lastDrip, c = colorOf(b.color), sp = Math.hypot(b.vx, b.vy);
@@ -395,9 +399,10 @@ export class Play extends Phaser.Scene {
     for (let i = 0; i < 3; i++) star(g, W / 2 + (i - 1) * 100, H / 2 - 34, 40, i < n ? GOLD : 0x3a3560);
     this.add.text(W / 2, H / 2 + 50, 'SCORE ' + this.score.toLocaleString('en'), { fontFamily: FONT, fontSize: '32px', fontStyle: '800', color: '#ffd23f' }).setOrigin(0.5);
     this.add.text(W / 2, H / 2 + 92, `${Math.round(frac * 100)}% of the pegs cleared` + (left ? `  ·  +${left.toLocaleString('en')} for ${this.balls} ball(s) left` : ''), { fontFamily: FONT, fontSize: '18px', color: '#b9b4e6' }).setOrigin(0.5);
-    const next = win ? (this.li + 1 < LEVELS.length ? 'click for the next level' : 'click to start again from level 1') : 'click or press R to try again';
-    this.add.text(W / 2, H / 2 + 140, next, { fontFamily: FONT, fontSize: '20px', color: '#ffffff' }).setOrigin(0.5);
-    this.add.text(W / 2, H / 2 + 172, 'Esc: level select', { fontFamily: FONT, fontSize: '16px', color: '#b9b4e6' }).setOrigin(0.5);
+    const act = TOUCH ? 'tap' : 'click';
+    const next = win ? (this.li + 1 < LEVELS.length ? `${act} for the next level` : `${act} to start again from level 1`) : TOUCH ? 'tap to try again' : 'click or press R to try again';
+    this.add.text(W / 2, H / 2 + 140, next, { fontFamily: FONT, fontSize: TOUCH ? '30px' : '20px', color: '#ffffff' }).setOrigin(0.5);
+    if (!TOUCH) this.add.text(W / 2, H / 2 + 172, 'Esc: level select', { fontFamily: FONT, fontSize: '16px', color: '#b9b4e6' }).setOrigin(0.5);
     this.children.bringToTop(this.tMenu);
     beep(win ? 523 : 160, 0.4, 'triangle', 0.12);
   }
@@ -515,9 +520,9 @@ export class Play extends Phaser.Scene {
     // colour picker (click a colour, or Space / wheel / 1-9): before the shot and in flight
     const canFlip = this.state === 'fly' && RULES.features.colorChangeInFlight;
     if (aiming || this.state === 'fly') for (let i = 1; i <= this.lv.colors; i++) {
-      const x = 20 + i * 24, y = 86, cur = i === (b ? b.color : this.color), a = aiming || canFlip ? 1 : 0.3;
-      if (cur) g.fillStyle(INK, a).fillRect(x - 11, y - 11, 22, 22).fillStyle(WALL, 1).fillRect(x - 9, y - 9, 18, 18);
-      const w = cur ? 14 : 10; g.fillStyle(colorOf(i), a).fillRect(x - w / 2, y - w / 2, w, w);
+      const x = PICK.x0 + i * PICK.dx, y = PICK.y, cur = i === (b ? b.color : this.color), a = aiming || canFlip ? 1 : 0.3, r = PICK.r;
+      if (cur) g.fillStyle(INK, a).fillRect(x - r + 1, y - r + 1, 2 * r - 2, 2 * r - 2).fillStyle(WALL, 1).fillRect(x - r + 3, y - r + 3, 2 * r - 6, 2 * r - 6);
+      const w = (cur ? 1.27 : 0.9) * r; g.fillStyle(colorOf(i), a).fillRect(x - w / 2, y - w / 2, w, w);
     }
     // ball and trail
     if (b) {
@@ -549,6 +554,13 @@ export class Play extends Phaser.Scene {
     const tl = this.targetsLeft().length;
     const C = RULES.scoring.combo, nextT = C.enabled && this.tiers().find(t => this.hits < t[0]);
     const gNow = this.state === 'fly' && this.ball ? gravityFactor(this.ball) : 1;
+    if (TOUCH) syncBar(this);
+    if (TOUCH) { // phones: short line, no keyboard hints
+      const parts = [`TARGETS ${tl}`];
+      if (this.state === 'fly') { if (C.enabled) parts.push(`HITS ${this.hits} ×${this.comboMult()}`); if (gNow < 1) parts.push(`G ${Math.round(gNow * 100)}%`); }
+      else parts.push(this.state === 'charge' ? `POWER ${Math.round(this.power() * 100)}%` : 'HOLD · LET GO');
+      this.tSub.setText(parts.join('  ·  ')); this.tScore.setText(this.score.toLocaleString('en')); return;
+    }
     const lowTxt = gNow < 1 ? `   ·   GRAVITY ${Math.round(gNow * 100)}%` + (this.ball.lowT < R.lowGHold ? ` (BACK IN ${(R.lowGHold - this.ball.lowT).toFixed(1)}s)` : ' ↑') : '';
     const comboTxt = lowTxt + (this.state !== 'fly' || !C.enabled ? '' : `   ·   HITS ${this.hits}   ·   COMBO ×${this.comboMult()}`
       + (nextT ? `   ·   ×${nextT[1]} IN ${nextT[0] - this.hits}` : !this.jackpot && C.jackpotHits > this.hits ? `   ·   JACKPOT IN ${C.jackpotHits - this.hits}` : ''));
@@ -556,6 +568,27 @@ export class Play extends Phaser.Scene {
       : `   ·   HOLD TO CHARGE, LET GO TO SHOOT` + (this.lv.colors ? `   ·   SPACE, WHEEL OR 1-${this.lv.colors}: COLOUR` : '')));
     this.tScore.setText(this.score.toLocaleString('en'));
   }
+}
+
+// Phone held upright: big HTML colour buttons under the board (#touchbar). Rebuilt only when something changes.
+const bar = typeof document !== 'undefined' ? document.getElementById('touchbar') : null;
+let barKey = '';
+export function syncBar(sc) {
+  if (!bar) return;
+  const n = sc?.lv?.colors || 0, live = sc && (sc.state === 'aim' || sc.state === 'charge' || sc.state === 'fly');
+  const cur = sc?.ball ? sc.ball.color : sc?.color, can = sc && (sc.state !== 'fly' || RULES.features.colorChangeInFlight);
+  const key = `${live && n}|${cur}|${can}`;
+  if (key === barKey) return; barKey = key;
+  bar.classList.toggle('on', !!(live && n));
+  const box = bar.querySelector('.colors');
+  if (box.children.length !== n) {
+    box.replaceChildren(...Array.from({ length: n }, (_, k) => {
+      const b = document.createElement('button'); b.style.background = css(colorOf(k + 1)); b.setAttribute('aria-label', 'Colour ' + (k + 1));
+      b.addEventListener('pointerdown', e => { e.preventDefault(); KEY.scene?.setColor(k + 1); });
+      return b;
+    }));
+  }
+  [...box.children].forEach((b, k) => { b.classList.toggle('cur', k + 1 === cur); b.disabled = !can; });
 }
 
 // Keyboard: Space next colour · 1-9 pick colour · hold Enter to charge, release to shoot · ←/→ aim · R restart · N/P next/previous level · Esc level select
