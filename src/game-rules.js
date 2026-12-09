@@ -96,6 +96,8 @@ export const RULES = {
   // ---- 9. Features: switch each part of the game on or off --------------------------------------------
   // (also on the settings panel beside the game; the panel's "copy" button gives this file back with your values)
   features: {
+    cannon: true,            // show the pixel cannon. off: no cannon, only the ball and the aim dots
+    colorChangeInFlight: true, // change the ball colour after it is shot (ball.colorChangesPerShot times)
     chargedShot: true,       // hold to charge, let go to shoot. off: a click shoots at once, at the middle speed
     movingCannon: true,      // the cannon slides along the top. off: it stays in the middle
     slowmoLastTarget: true,  // slow motion when the ball nears the last target

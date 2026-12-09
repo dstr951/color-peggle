@@ -7,6 +7,7 @@ import { colorOf, css, HUES, SPRITE } from './colors.js';
 import { LEVELS, LEVEL_ERRORS, playOf, saveBest } from './levels.js';
 import { beep, star, disc, dot, snapTo } from './fx.js';
 import { RULES, pegRule } from '../game-rules.js';
+import { makeLauncher } from './launcher.js';
 // Gura's art: assets/bucket_<colour>_0001.png and assets/ball_<colour>_0001.png (red, blue, yellow, green, blank)
 const ART = import.meta.glob('../../assets/*_0001.png', { eager: true, import: 'default' });
 
@@ -63,8 +64,13 @@ export class Play extends Phaser.Scene {
       if (p.dead) p.spr.setTint(0x8f877d);
     }
     this.g = this.add.graphics();
-    this.ballSpr = this.add.image(0, 0, 'ball_blank').setScale(R.ballR * 2.3 / 64).setVisible(false);  // flying ball
+    // pixel cannon (launcher.js): trolley, then the ball, then the barrel over it so the ball sits inside
+    this.cn = makeLauncher(this);
+    this.cnBase = this.add.image(0, 0, 'cn_base').setOrigin(...this.cn.baseOrigin);
     this.aimSpr = this.add.image(0, 0, 'ball_blank').setScale(R.ballR * 2.3 / 64).setVisible(false);   // ball in the cannon
+    this.ballSpr = this.add.image(0, 0, 'ball_blank').setScale(R.ballR * 2.3 / 64).setVisible(false);  // flying ball
+    this.cnBarrel = this.add.image(0, 0, 'cn_barrel').setOrigin(...this.cn.barrelOrigin);
+    this.cnTip = this.add.image(0, 0, 'cn_tip').setOrigin(...this.cn.barrelOrigin);
     this.fg = this.add.graphics();                // particles over the ball
 
     const st = { fontFamily: FONT, fontSize: '22px', fontStyle: '800', color: '#2b2722' };
@@ -82,6 +88,7 @@ export class Play extends Phaser.Scene {
     this.input.on('pointermove', p => { this.ptr = { x: p.x, y: p.y }; this.aimAt(p); });
     this.input.on('pointerdown', (p, over) => {
       if (over.includes(this.tMenu)) { this.menu(); return; }
+      const pick = this.pickerAt(p.x, p.y); if (pick) { this.setColor(pick); return; }
       if (this.state === 'over') { this.goto(this.won ? this.li + 1 : this.li); return; }
       if (p.rightButtonDown()) { this.cycle(); return; }
       if (this.state === 'aim') { this.aimAt(p); this.startCharge(); } else if (this.state === 'fly') this.cycle();
@@ -115,7 +122,7 @@ export class Play extends Phaser.Scene {
   release() { if (this.state === 'charge') this.shoot(); }
   shoot() {
     const c = Math.cos(this.aim), s = Math.sin(this.aim), pw = this.power(), v = R.launchMin + (R.launchMax - R.launchMin) * pw;
-    this.ball = { x: this.cx + c * 58, y: LY + s * 58, vx: c * v, vy: s * v, color: this.color };
+    this.ball = { x: this.cx + c * 16, y: LY + s * 16, vx: c * v, vy: s * v, color: this.color };
     this.balls--; this.hits = 0; this.flips = R.flipsPerShot; this.trail = []; this.slow = 0; this.acc = 0;
     this.state = 'fly'; beep(120 + 120 * pw, 0.15 + 0.1 * pw, 'square', 0.05 + 0.04 * pw);
     this.shake(60 + 80 * pw, 0.0015 + 0.003 * pw);
@@ -126,12 +133,16 @@ export class Play extends Phaser.Scene {
     if (!this.lv.colors || c < 1 || c > this.lv.colors) return;
     if (this.state === 'aim' || this.state === 'charge') { this.color = c; beep(420 + c * 90, 0.06); return; }
     if (this.state !== 'fly' || c === this.ball.color) return;
-    if (this.flips <= 0) { beep(90, 0.08, 'sawtooth', 0.05); return; }
+    if (!RULES.features.colorChangeInFlight || this.flips <= 0) { beep(90, 0.08, 'sawtooth', 0.05); return; }
     this.flips--; this.ball.color = this.color = c;
     this.burst(this.ball.x, this.ball.y, colorOf(c), 4, 140);
     beep(420 + c * 90, 0.09, 'sine', 0.1);
   }
 
+  pickerAt(x, y) { // colour picker dot under (x, y), or 0
+    for (let i = 1; i <= (this.lv?.colors || 0); i++) if (Math.hypot(x - (20 + i * 24), y - 86) < 12) return i;
+    return 0;
+  }
   shake(d, i) { if (RULES.features.screenShake) this.cameras.main.shake(d, i); }
   // a few drops of paint in one colour; RULES.feel.particles scales the amount
   burst(x, y, c, n, sp = 180) {
@@ -269,29 +280,6 @@ export class Play extends Phaser.Scene {
     this.draw();
   }
 
-  // The paint cannon: a trolley with two wheels on the rail, a round mount, and a tapered barrel with
-  // bands and a muzzle ring painted in the ball's colour. It turns round the pivot (X, LY).
-  drawCannon(g, X, c, s, bc, pw) {
-    const IRON = 0x3d3a36, EDGE = 0x2b2722, LIGHT = 0x6b6259, rot = (u, v) => ({ x: X + c * u - s * v, y: LY + s * u + c * v });
-    const quad = (u0, w0, u1, w1, col) => { g.fillStyle(col, 1).fillPoints([rot(u0, -w0), rot(u1, -w1), rot(u1, w1), rot(u0, w0)], true); };
-    // trolley: hangs from two wheels on the rail
-    g.fillStyle(IRON, 1).fillRect(X - 26, LY - 20, 52, 10);
-    for (const dx of [-18, 18]) { g.fillStyle(EDGE, 1).fillCircle(X + dx, LY - 23, 8); g.fillStyle(LIGHT, 1).fillCircle(X + dx, LY - 23, 3); }
-    // barrel (recoils a little while charging)
-    const k = -4 * pw;
-    quad(-14 + k, 15, 50 + k, 11, IRON);                       // body, tapering
-    quad(8 + k, 16, 14 + k, 15.5, LIGHT);                      // band
-    quad(30 + k, 14, 35 + k, 13.5, LIGHT);                     // band
-    quad(48 + k, 15, 62 + k, 15, EDGE);                        // muzzle
-    quad(50 + k, 13, 60 + k, 13, bc);                          // paint ring in the ball's colour
-    quad(-14 + k, 15, -10 + k, 15, EDGE);                      // back plate
-    g.fillStyle(0xffffff, 0.12).fillPoints([rot(-12 + k, -12), rot(48 + k, -9), rot(48 + k, -5), rot(-12 + k, -7)], true); // shine
-    // round mount over the pivot
-    g.fillStyle(EDGE, 1).fillCircle(X, LY, 17);
-    g.fillStyle(IRON, 1).fillCircle(X, LY, 13);
-    g.fillStyle(bc, 1).fillCircle(X, LY, 5);
-  }
-
   draw() {
     const g = this.g, b = this.ball, T = this.t / 1000; g.clear();
     // pegs (paint buckets): most sit faded; targets and bonus buckets glow, and any bucket acting on the
@@ -329,24 +317,28 @@ export class Play extends Phaser.Scene {
     const aiming = this.state === 'aim' || this.state === 'charge', pw = this.state === 'charge' ? this.power() : 0;
     const c = Math.cos(this.aim), s = Math.sin(this.aim), bc = colorOf(aiming ? this.color : (b ? b.color : this.color));
     const X = this.cx;
-    // rail the cannon rides on
-    g.fillStyle(0x5a534b, 1).fillRect(LX - R.cannonSweep - 50, LY - 26, 2 * R.cannonSweep + 100, 5);
-    g.fillStyle(0x5a534b, 1).fillCircle(LX - R.cannonSweep - 50, LY - 23.5, 5).fillCircle(LX + R.cannonSweep + 50, LY - 23.5, 5);
-    // aim guide: longer the harder the charge
-    const M = 62; // muzzle distance from the pivot
-    if (aiming) { const n = 4 + Math.round(8 * pw); for (let i = 1; i <= n; i++) { g.fillStyle(bc, 0.85 - i * 0.06); g.fillCircle(X + c * (M + 6 + i * 20), LY + s * (M + 6 + i * 20), Math.max(1.5, 4.5 - i * 0.25)); } }
-    // charge meter: an arc over the cannon that fills blue -> yellow -> red, shaking when full
+    const cannon = RULES.features.cannon;
+    // rail the trolley rides on (pixel blocks)
+    if (cannon) { g.fillStyle(0x5a534b, 1).fillRect(LX - R.cannonSweep - 48, LY - 25, 2 * R.cannonSweep + 96, 5);
+      g.fillStyle(0x2b2722, 1).fillRect(LX - R.cannonSweep - 54, LY - 28, 6, 11).fillRect(LX + R.cannonSweep + 48, LY - 28, 6, 11); }
+    // aim guide: square dots, longer the harder the charge
+    const M = cannon ? this.cn.muzzle : 14;
+    if (aiming) { const n = 4 + Math.round(8 * pw); for (let i = 1; i <= n; i++) { const d = M + 8 + i * 20, w = i < 4 ? 6 : 3; g.fillStyle(bc, 0.9 - i * 0.06).fillRect(Math.round(X + c * d - w / 2), Math.round(LY + s * d - w / 2), w, w); } }
+    // charge meter: blocks on an arc over the cannon, blue -> yellow -> red, shaking when full
     if (this.state === 'charge') {
-      const j = pw >= 1 ? Math.sin(T * 60) * 1.5 : 0, steps = 20, r0 = 46, a0 = Math.PI * 0.15, a1 = Math.PI * 0.85;
-      g.lineStyle(8, 0x000000, 0.12).beginPath().arc(X, LY, r0, Math.PI + a0, Math.PI + a1).strokePath();
-      for (let i = 0; i < steps * pw; i++) {
-        const t = i / steps, q0 = Math.PI + a0 + (a1 - a0) * t, q1 = q0 + (a1 - a0) / steps + 0.01;
-        g.lineStyle(8, t < 0.5 ? lerpColor(HUES[1], HUES[2], t / 0.5) : lerpColor(HUES[2], HUES[0], (t - 0.5) / 0.5), 1);
-        g.beginPath().arc(X + j, LY, r0, q0, q1).strokePath();
+      const j = pw >= 1 ? (Math.sin(T * 60) > 0 ? 2 : -2) : 0, steps = 14, r0 = 52, a0 = Math.PI * 1.12, a1 = Math.PI * 1.88;
+      for (let i = 0; i < steps; i++) {
+        const t = i / (steps - 1), a = a0 + (a1 - a0) * t, on = t <= pw;
+        g.fillStyle(on ? (t < 0.5 ? lerpColor(HUES[1], HUES[2], t / 0.5) : lerpColor(HUES[2], HUES[0], (t - 0.5) / 0.5)) : 0x000000, on ? 1 : 0.12)
+          .fillRect(Math.round(X + j + Math.cos(a) * r0) - 4, Math.round(LY + Math.sin(a) * r0) - 4, 8, 8);
       }
     }
-    this.drawCannon(g, X, c, s, bc, pw);
-    this.aimSpr.setVisible(aiming).setPosition(X + c * (M - 4), LY + s * (M - 4)).setScale(R.ballR * 2.3 / 64 * (1 + 0.25 * pw));
+    // the cannon: the ball sits inside the barrel's chamber (barrel drawn over it, recoils while charging)
+    const rec = -6 * pw;
+    this.cnBase.setVisible(cannon).setPosition(Math.round(X), LY);
+    this.cnBarrel.setVisible(cannon).setPosition(X + c * rec, LY + s * rec).setRotation(this.aim);
+    this.cnTip.setVisible(cannon).setPosition(X + c * rec, LY + s * rec).setRotation(this.aim).setTint(bc);
+    this.aimSpr.setVisible(aiming).setPosition(X + c * rec, LY + s * rec).setScale(R.ballR * 2.3 / 64);
     if (aiming) this.setArt(this.aimSpr, 'ball', this.color);
     // paint tray at the bottom: catch the ball for a free one
     if (RULES.catcher.enabled) {
@@ -354,12 +346,14 @@ export class Play extends Phaser.Scene {
     g.fillStyle(0x5a534b, 1).fillRoundedRect(this.bucket - R.bw / 2, BY - 4, R.bw, 26, 8);
     g.fillStyle(GOLD, 1).fillRoundedRect(this.bucket - R.bw / 2 + 6, BY - 4, R.bw - 12, 8, 4);
     }
-    // colour picker dots under the launcher
-    if (aiming) for (let i = 1; i <= this.lv.colors; i++) {
-      const x = 20 + i * 24, y = 86;
-      if (i === this.color) { g.lineStyle(2, INK, 1).strokeCircle(x, y, 11); }
-      g.fillStyle(colorOf(i), 1).fillCircle(x, y, i === this.color ? 8 : 6);
+    // colour picker (click a colour, or Space / wheel / 1-9): before the shot, and in flight while changes are left
+    const canFlip = this.state === 'fly' && RULES.features.colorChangeInFlight && this.flips > 0;
+    if (aiming || this.state === 'fly') for (let i = 1; i <= this.lv.colors; i++) {
+      const x = 20 + i * 24, y = 86, cur = i === (b ? b.color : this.color), a = aiming || canFlip ? 1 : 0.3;
+      if (cur) g.fillStyle(INK, a).fillRect(x - 11, y - 11, 22, 22).fillStyle(WALL, 1).fillRect(x - 9, y - 9, 18, 18);
+      const w = cur ? 14 : 10; g.fillStyle(colorOf(i), a).fillRect(x - w / 2, y - w / 2, w, w);
     }
+    if (this.state === 'fly' && RULES.features.colorChangeInFlight) for (let i = 0; i < this.flips; i++) g.fillStyle(INK, 0.7).fillRect(32 + i * 9, 102, 5, 5); // changes left
     // ball and trail
     if (b) {
       this.trail.forEach((q, i) => { const k = i / this.trail.length; disc(g, q.x, q.y, R.ballR * (0.35 + 0.5 * k), colorOf(q.c), k * 0.35, R.px); });
