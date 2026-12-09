@@ -123,13 +123,16 @@ export const RULES = {
     slowmoRadius: 130,       // px
     pegSprite: 34,           // drawn size of each paint bucket, px
     particles: 1.5,          // amount of paint particles in explosions (1 = few, 4 = lots)
-    paintOnWall: 0.8,       // how strong the paint left on the wall shows (0 = none, 1 = full); low keeps the board readable
-    pixelSize: 3,
+    paintOnWall: 0.8,        // how strong the paint left on the wall shows (0 = none, 1 = full); low keeps the board readable
+    pixelSize: 3,            // block size of the pixel look, px (2 = fine, 6 = chunky)
     skeins: 4,               // Pollock: lines of paint flung from each broken bucket
     skeinLength: 160,        // Pollock: average length of a flung line, px
     dripAmount: 0.6,         // Pollock: how much the flying ball drips (0 = none, 1 = a continuous line)
     blackAndWhite: 0.25,     // Pollock: share of the paint that is black or white instead of the bucket's colour
-            // block size of the pixel look, px (2 = fine, 6 = chunky)
+    splashPaint: 10,        // amount of paint in each hit's splash (1 = the original amount, 2 = double)
+    bigSplashSpeed: 700,     // px/s; a hit at least this fast throws a big splash (1.4 times the size)
+    splashMaxShift: 100,     // px the paint splash lands past the peg, in the ball's direction, at full speed;
+                             //   the actual shift = splashMaxShift × (impact speed / physics.maxSpeed)
   },
 };
 
