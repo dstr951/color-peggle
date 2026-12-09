@@ -66,7 +66,7 @@ export class Play extends Phaser.Scene {
   create() {
     KEY.scene = this;
     this.tone = new ComboTone();
-    const bg = this.add.graphics();
+    const bg = this.add.graphics().setDepth(-2);   // the wall; the stats frame (depth -1) sits on it, everything else over both
     bg.fillStyle(WALL, 1).fillRect(0, 0, W, H);
     if (!LEVELS.length) return this.noLevels();
 
