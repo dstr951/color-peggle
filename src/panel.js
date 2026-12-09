@@ -13,6 +13,7 @@ const DEFAULTS = structuredClone(RULES);
 const RANGE = {
   'physics.gravity': [0, 2500, 10], 'physics.launchMin': [100, 1500, 10], 'physics.launchMax': [200, 2500, 10],
   'physics.chargeTime': [0.2, 3, 0.05], 'physics.bounceTime': [0.2, 2, 0.05], 'physics.lowGravityMin': [0, 1, 0.05], 'physics.lowGravityHold': [0, 6, 0.1], 'physics.lowGravityReturn': [0, 6, 0.1], 'physics.maxSpeed': [300, 3000, 10], 'physics.ballRadius': [4, 24, 1],
+  'feel.comboToneVolume': [0, 0.3, 0.01],
   'physics.pegRadius': [6, 30, 1], 'physics.wallThickness': [2, 20, 1],
   'physics.pegBounce': [0, 1.2, 0.01], 'physics.wallBounce': [0, 1.2, 0.01], 'physics.edgeBounce': [0, 1.2, 0.01],
   'colorForce.pullRange': [0, 500, 5], 'colorForce.pushRange': [0, 500, 5], 'colorForce.strength': [0, 3e7, 1e5],

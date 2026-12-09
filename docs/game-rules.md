@@ -100,6 +100,9 @@ Levels follow `docs/level-format.md` (build them with `npm run editor`), checked
   bucket after it (×2 on everything; with ×5 that is ×10 a bucket). Each tier shows a big banner, confetti, sound and
   shake. A new shot starts from ×1. The bar at the top shows hits, the current combo and how many hits to the next tier.
   Same-colour ×2 stacks on top.
+- **Combo ping** (`features.comboTone`, volume `feel.comboToneVolume`; needs `features.sound` and `scoring.combo.enabled`): every bucket a shot breaks
+  plays a short bell-like ping, and each ping is higher than the last: one semitone per hit (up to two octaves), with an extra lift at each
+  tier and at the jackpot. A new shot starts again from the low ping. Switched off, the old plain blip plays instead.
 - 10 balls per level. The moving bucket at the bottom gives a free ball.
 - Stars: 1 = all targets cleared, 2 = 70% of all pegs cleared, 3 = 95% (dead buckets are not counted).
 

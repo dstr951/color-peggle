@@ -8,6 +8,7 @@ import { LEVELS, LEVEL_ERRORS, playOf, saveBest } from './levels.js';
 import { beep, star, disc, dot, snapTo } from './fx.js';
 import { RULES, pegRule, paintRule } from '../game-rules.js';
 import { makeLauncher } from './launcher.js';
+import { ComboTone } from './combo-tone.js';
 // Gura's art: assets/bucket_<colour>_0001.png and assets/ball_<colour>_0001.png.
 // Which picture a colour ID gets: RULES.paints in src/game-rules.js (the ball uses the ball_ picture of the same colour).
 const ART = Object.fromEntries(Object.entries(
@@ -60,6 +61,7 @@ export class Play extends Phaser.Scene {
 
   create() {
     KEY.scene = this;
+    this.tone = new ComboTone();
     const bg = this.add.graphics();
     bg.fillStyle(WALL, 1).fillRect(0, 0, W, H);
     if (!LEVELS.length) return this.noLevels();
@@ -334,7 +336,8 @@ export class Play extends Phaser.Scene {
     this.burst(p.x, p.y, lerpColor(col, 0xffffff, 0.6), big ? 12 : 6, 260);
     if (big) this.burst(p.x, p.y, colorOf(this.ball.color), 14, 520, true);
     this.splash(p.x, p.y, paintOf(p.color), vx, vy);
-    beep(262 * 2 ** (Math.min(this.hits, 24) / 12), 0.12, 'triangle', 0.1);
+    if (this.tone.enabled) this.tone.ping(this.hits, this.tier, this.jackpot); // rising ping (combo-tone.js)
+    else beep(262 * 2 ** (Math.min(this.hits, 24) / 12), 0.12, 'triangle', 0.1);
     if (rule.extraBalls > 0) { this.balls += rule.extraBalls; this.pop(p.x, p.y - 50, `+${rule.extraBalls} BALL`, '#ffb703', 24); beep(880, 0.2, 'sine', 0.1); }
     this.shake(big ? 110 : 40, big ? 0.004 : 0.0012);
     if (p.color) this.afterHit(p.color);
