@@ -155,17 +155,27 @@ export class Play extends Phaser.Scene {
     }
     if (this.parts.length > 4000) this.parts.splice(0, this.parts.length - 4000);
   }
-  splash(x, y, c, big = false) { // paint thrown on the wall: a blot, spatter, and drips that run down
+  splash(x, y, c, vx = 0, vy = 0) { // paint thrown on the wall: a blot, spatter, and drips that run down
+    // the splash lands past the peg along the ball's direction at impact, further the faster it hit
+    const sp = Math.hypot(vx, vy);
+    if (sp > 0) { const d = R.splashShift * Math.min(1, sp / R.maxSpeed); x += vx / sp * d; y += vy / sp * d; }
+    const big = sp >= R.bigSplashSpeed; // a hard hit throws a bigger splash
     const pg = this.paint, k = big ? 1.4 : 1;
-    pg.fillStyle(c, 0.85); pg.fillCircle(x, y, (13 + Math.random() * 6) * k);
-    for (let i = 0; i < 7; i++) { const a = Math.random() * 6.283, d = (8 + Math.random() * 10) * k; pg.fillCircle(x + Math.cos(a) * d, y + Math.sin(a) * d, (5 + Math.random() * 6) * k); }
-    for (let i = 0; i < 14 * R.fx; i++) {
-      const a = Math.random() * 6.283, d = (22 + Math.random() * 70) * k;
-      pg.fillStyle(Math.random() < 0.8 ? c : lighten(c, 0.4), 0.55 + Math.random() * 0.4); pg.fillCircle(x + Math.cos(a) * d, y + Math.sin(a) * d, 1 + Math.random() * 3.5);
+    const sq = (sx, sy, r) => { // square blob at a random angle, r = half the side
+      const a = Math.random() * Math.PI / 2, ca = Math.cos(a) * r, sa = Math.sin(a) * r;
+      pg.fillPoints([{ x: sx - ca + sa, y: sy - sa - ca }, { x: sx + ca + sa, y: sy + sa - ca },
+        { x: sx + ca - sa, y: sy + sa + ca }, { x: sx - ca - sa, y: sy - sa + ca }], true);
+    };
+    pg.fillStyle(c, 1); sq(x, y, (13 + Math.random() * 6) * k);
+    const m = R.splashPaint;
+    for (let i = 0; i < 4 * m; i++) { const a = Math.random() * 6.283, d = (8 + Math.random() * 10) * k; sq(x + Math.cos(a) * d, y + Math.sin(a) * d, (5 + Math.random() * 6) * k); }
+    for (let i = 0; i < 20 * R.fx * m; i++) {
+      const a = Math.random() * 6.283, d = (22 + Math.random() * 128) * k;
+      pg.fillStyle(Math.random() < 0.8 ? c : lighten(c, 0.4), 1); sq(x + Math.cos(a) * d, y + Math.sin(a) * d, 1 + Math.random() * 3.5);
     }
-    for (let i = 0, n = 1 + Math.floor(Math.random() * (big ? 4 : 3)); i < n; i++) {
+    for (let i = 0, n = Math.round((1 + Math.floor(Math.random() * (big ? 4 : 3))) * m); i < n; i++) {
       const dx = x + (Math.random() - 0.5) * 22 * k, len = 18 + Math.random() * 60 * k, w = 2 + Math.random() * 3;
-      pg.fillStyle(c, 0.8); pg.fillRect(dx - w / 2, y, w, len); pg.fillCircle(dx, y + len, w * 0.9);
+      pg.fillStyle(c, 1); pg.fillRect(dx - w / 2, y, w, len); sq(dx, y + len, w * 0.9);
     }
   }
   pop(x, y, str, color, size = 20) {
@@ -173,7 +183,7 @@ export class Play extends Phaser.Scene {
     this.tweens.add({ targets: t, y: y - 46, alpha: 0, scale: 1.25, duration: 800, ease: 'Cubic.easeOut', onComplete: () => t.destroy() });
   }
 
-  hit(p) {
+  hit(p, vx = 0, vy = 0) {
     const rule = pegRule(p.type), col = colorOf(p.color);
     if (p.dead) { // empty bucket: only a bump, nothing else
       if (this.t - p.cool < 120) return;
@@ -186,7 +196,7 @@ export class Play extends Phaser.Scene {
     if (p.hp > 1) { // a tough peg: this hit only cracks it
       if (this.t - p.cool < 150) return; // one touch = one hit
       p.cool = this.t; p.hp--; p.cracks = (p.cracks || 0) + 1;
-      this.burst(p.x, p.y, col, 10, 200); this.splash(p.x, p.y, col, false);
+      this.burst(p.x, p.y, col, 10, 200); this.splash(p.x, p.y, col, vx, vy);
       beep(200, 0.08, 'square', 0.06); this.cameras.main.shake(50, 0.002);
       return;
     }
@@ -203,7 +213,7 @@ export class Play extends Phaser.Scene {
     this.burst(p.x, p.y, col, big ? 40 : 26, big ? 460 : 320, true);
     this.burst(p.x, p.y, lighten(col, 0.6), big ? 12 : 6, 260);
     if (big) this.burst(p.x, p.y, colorOf(this.ball.color), 14, 520, true);
-    this.splash(p.x, p.y, col, big);
+    this.splash(p.x, p.y, col, vx, vy);
     beep(262 * 2 ** (Math.min(this.hits, 24) / 12), 0.12, 'triangle', 0.1);
     if (rule.extraBalls > 0) { this.balls += rule.extraBalls; this.pop(p.x, p.y - 50, `+${rule.extraBalls} BALL`, '#ffb703', 24); beep(880, 0.2, 'sine', 0.1); }
     this.cameras.main.shake(big ? 130 : 60, big ? 0.006 : 0.0025);
@@ -241,7 +251,7 @@ export class Play extends Phaser.Scene {
 
   physics(h) {
     const b = this.ball;
-    step(b, this.lv, h, p => this.hit(p));
+    step(b, this.lv, h, (p, vx, vy) => this.hit(p, vx, vy));
     this.slow = Math.hypot(b.vx, b.vy) < 35 ? this.slow + h : 0;
     if (this.slow > R.stuckSeconds) { this.slow = 0; b.vy += 220; b.vx += (Math.random() - 0.5) * 200; }
     if (RULES.catcher.enabled && b.vy > 0 && b.y + R.ballR > BY && b.y < BY + 16 && Math.abs(b.x - this.bucket) < BW / 2 - 4) return this.endTurn(true);

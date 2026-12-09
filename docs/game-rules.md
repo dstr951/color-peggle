@@ -58,6 +58,9 @@ Levels follow `docs/level-format.md` (build them with `npm run editor`), checked
 - Particles: `feel.particles` multiplies every particle amount (4 = four times the old amount). Shards are mixed paint
   colours, white and gold, round drops and tumbling confetti; the ball leaves a sparkle trail; a win sets off fireworks.
 - Every hit explodes: shockwave, flash, colour shards, light sparks and a paint splash that stays on the wall.
+  The splash lands past the peg in the direction the ball was moving, by up to `feel.splashMaxShift` px
+  (the full shift at `physics.maxSpeed`, less for a slower hit). `feel.splashPaint` multiplies how much paint each splash throws.
+  A hit at `feel.bigSplashSpeed` px/s or faster throws a big splash (1.4 times the size).
   Targets, bonus pegs and combo hits explode bigger.
 
 ## Peg types
