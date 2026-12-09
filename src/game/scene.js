@@ -76,6 +76,7 @@ export class Play extends Phaser.Scene {
     if (!LEVELS.length) return this.noLevels();
 
     this.lv = playOf(LEVELS[this.li]);
+    this.tSave = null;   // made by over(); the scene object is reused after a restart
     const colored = this.lv.colors > 0;
     Object.assign(this, {
       balls: R.balls, score: 0, state: 'aim', aim: Math.PI / 2, color: colored ? 1 : 0, ball: null,
@@ -149,6 +150,7 @@ export class Play extends Phaser.Scene {
     this.input.on('pointermove', p => { this.ptr = { x: p.x, y: p.y }; this.aimAt(p); });
     this.input.on('pointerdown', (p, over) => {
       if (over.includes(this.tMenu)) { this.menu(); return; }
+      if (over.includes(this.tSave)) { this.savePicture(); return; }
       const pick = this.pickerAt(p.x, p.y); if (pick) { this.setColor(pick); return; }
       if (this.state === 'over') { this.goto(this.won ? this.li + 1 : this.li); return; }
       if (p.rightButtonDown()) { this.cycle(); return; }   // (only works before the shot)
@@ -451,8 +453,32 @@ export class Play extends Phaser.Scene {
     const next = win ? (this.li + 1 < LEVELS.length ? `${act} for the next level` : `${act} to start again from level 1`) : TOUCH ? 'tap to try again' : 'click or press R to try again';
     this.add.text(W / 2, H / 2 + 140, next, { fontFamily: FONT, fontSize: TOUCH ? '30px' : '20px', color: '#ffffff' }).setOrigin(0.5);
     if (!TOUCH) this.add.text(W / 2, H / 2 + 172, 'Esc: level select', { fontFamily: FONT, fontSize: '16px', color: '#b9b4e6' }).setOrigin(0.5);
+    const saveBg = this.add.graphics();   // drawn apart from the text: a text background cannot have round corners
+    this.tSave = this.add.text(W / 2, H / 2 + 290, 'SAVE PICTURE', { fontFamily: FONT, fontSize: TOUCH ? '83px' : '51px', fontStyle: '800', color: '#2b2722', padding: { x: 45, y: 26 } })
+      .setOrigin(0.5).setInteractive({ useHandCursor: true });
+    const box = this.tSave.getBounds(), paintBg = c => saveBg.clear().fillStyle(c, 1).fillRoundedRect(box.x, box.y, box.width, box.height, 10);
+    paintBg(0xb7e4a8);
+    this.tSave.on('pointerover', () => paintBg(0xd3f2c8)).on('pointerout', () => paintBg(0xb7e4a8));
     this.children.bringToTop(this.tMenu);
     beep(win ? 523 : 160, 0.4, 'triangle', 0.12);
+  }
+
+  // the wall as the player painted it (no pegs, cannon or HUD), downloaded as a PNG
+  savePicture() {
+    this.flushPaint();
+    const file = `color-peggle-${this.lv.file.split('/').pop().replace(/\.json$/, '')}-${Date.now()}.png`;
+    this.paintRT.snapshot(paint => {
+      if (!paint) return console.warn('Save picture: could not read the paint');
+      const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+      const x = cv.getContext('2d');
+      x.fillStyle = css(WALL); x.fillRect(0, 0, W, H);
+      x.globalAlpha = R.paintOnWall; x.drawImage(paint, 0, 0);
+      cv.toBlob(blob => {
+        if (!blob) return console.warn('Save picture: could not make the PNG');
+        const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file; a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 1000);   // not at once: the download has to start first
+      }, 'image/png');
+    });
   }
 
   physics(h) {
