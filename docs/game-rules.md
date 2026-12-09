@@ -57,10 +57,12 @@ Levels follow `docs/level-format.md` (build them with `npm run editor`), checked
 - A paint tray moves along the bottom: catch the ball in it for a free ball.
 
 ## Look
-- **Ball trail** (`features.ballTrail`, length `feel.trailLength`): a tapered ribbon behind the ball in its colour.
+- **Paint trail** (`features.paintTrail`, width `feel.paintTrailWidth`): the flying ball paints a line of its colour on the wall
+  the whole way, and it stays. No explosions or force lines by default (`features.explosions`, `features.forceLines`).
+- Optional short fading ribbon behind the ball: `features.ballTrail` (length `feel.trailLength`).
 - Paint on the wall is Daniel's square splash. Optional, off by default: **Jackson Pollock style** (`features.pollock`): a broken bucket pours a little and flings long thin skeins of paint
-  across the wall (`feel.skeins`, `feel.skeinLength`), some in black or white (`feel.blackAndWhite`); the flying ball drips
-  a thin wobbly line of its paint (`features.ballDrips`, `feel.dripAmount`); the wall starts as a faint drip painting
+  across the wall (`feel.skeins`, `feel.skeinLength`), some in black or white (`feel.blackAndWhite`); the ball's paint trail becomes
+  a thin wobbly drip (`feel.dripAmount`); the wall starts as a faint drip painting
   (`features.pollockCanvas`). Off: the older blot-and-drips splash.
 - The board is one plain colour, `#ddd6cd`, top to bottom. Paint thrown at it stays: blots, spatter and drips running down.
 - Most buckets sit faded. Targets (dark ring) and bonus buckets (gold star) glow, and any peg that is pulling or pushing the ball lights up

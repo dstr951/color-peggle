@@ -157,14 +157,21 @@ export class Play extends Phaser.Scene {
     }
     if (this.parts.length > 1500) this.parts.splice(0, this.parts.length - 1500);
   }
-  drip(b) { // the flying ball drips a thin wobbly line of its paint
-    const amt = RULES.feel.dripAmount, last = this.lastDrip;
-    if (last && Math.random() < amt) {
-      const c = colorOf(b.color), sp = Math.hypot(b.vx, b.vy), w = Math.max(0.7, 2.6 - sp / 500) * (0.6 + Math.random() * 0.8);
-      const j = () => (Math.random() - 0.5) * 2.2;
-      if (R.px) dot(this.paint, b.x, b.y, w > 1.6 ? 3 : 2, c, 0.85, R.px);
-      else this.paint.lineStyle(w, c, 0.85).lineBetween(last.x + j(), last.y + j(), b.x + j(), b.y + j());
-      if (Math.random() < 0.02 * amt) disc(this.paint, b.x, b.y, 2 + Math.random() * 3, c, 0.85, R.px);  // a drop falls off
+  drip(b) { // the flying ball paints its colour on the wall the whole way (stays); with pollock: a thin wobbly drip
+    const last = this.lastDrip, c = colorOf(b.color), sp = Math.hypot(b.vx, b.vy);
+    if (last && RULES.features.pollock) {
+      const amt = RULES.feel.dripAmount;
+      if (Math.random() < amt) {
+        const w = Math.max(0.7, 2.6 - sp / 500) * (0.6 + Math.random() * 0.8), j = () => (Math.random() - 0.5) * 2.2;
+        if (R.px) dot(this.paint, b.x, b.y, w > 1.6 ? 3 : 2, c, 0.85, R.px);
+        else this.paint.lineStyle(w, c, 0.85).lineBetween(last.x + j(), last.y + j(), b.x + j(), b.y + j());
+        if (Math.random() < 0.02 * amt) disc(this.paint, b.x, b.y, 2 + Math.random() * 3, c, 0.85, R.px);
+        this.paintDirty = true;
+      }
+    } else if (last) {
+      const w = RULES.feel.paintTrailWidth * (sp < 250 ? 1.4 - sp / 625 : 1); // a little thicker where the ball is slow
+      if (R.px) disc(this.paint, b.x, b.y, w / 2, c, 1, R.px);
+      else { this.paint.lineStyle(w, c, 1).lineBetween(last.x, last.y, b.x, b.y); this.paint.fillStyle(c, 1).fillCircle(b.x, b.y, w / 2); }
       this.paintDirty = true;
     }
     this.lastDrip = { x: b.x, y: b.y };
@@ -226,7 +233,7 @@ export class Play extends Phaser.Scene {
     pg.fillStyle(c, 1); sq(x, y, (13 + Math.random() * 6) * k);
     const m = R.splashPaint;
     for (let i = 0; i < 4 * m; i++) { const a = Math.random() * 6.283, d = (8 + Math.random() * 10) * k; sq(x + Math.cos(a) * d, y + Math.sin(a) * d, (5 + Math.random() * 6) * k); }
-    for (let i = 0; i < 20 * R.fx * m; i++) {
+    for (let i = 0; i < 20 * RULES.feel.particles * m; i++) {
       const a = Math.random() * 6.283, d = (22 + Math.random() * 128) * k;
       pg.fillStyle(Math.random() < 0.8 ? c : lighten(c, 0.4), 1); sq(x + Math.cos(a) * d, y + Math.sin(a) * d, 1 + Math.random() * 3.5);
     }
@@ -286,7 +293,7 @@ export class Play extends Phaser.Scene {
     else if (mode === 'random' && n > 1) { c = 1 + Math.floor(Math.random() * (n - 1)); if (c >= cur) c++; }
     if (c === cur) return;
     this.ball.color = this.color = c;
-    this.rings.push({ x: this.ball.x, y: this.ball.y, c: colorOf(c), t: 0.12, big: false }); // small flash in the new colour
+    if (RULES.features.explosions) this.rings.push({ x: this.ball.x, y: this.ball.y, c: colorOf(c), t: 0.12, big: false }); // small flash in the new colour
   }
   targetsLeft() { return this.targets.filter(p => !p.gone); }
   endTurn(free) {
@@ -348,7 +355,7 @@ export class Play extends Phaser.Scene {
       const hh = 1 / 240;
       while (this.acc >= hh && this.state === 'fly') { this.acc -= hh; this.physics(hh); }
       if (this.ball) {
-        if (RULES.features.ballDrips && RULES.features.paintOnWall) this.drip(this.ball);
+        if (RULES.features.paintTrail) this.drip(this.ball);
         if (RULES.features.ballTrail) { this.trail.push({ x: this.ball.x, y: this.ball.y, c: this.ball.color }); while (this.trail.length > RULES.feel.trailLength) this.trail.shift(); } else this.trail = [];
       }
     }
