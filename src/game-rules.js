@@ -57,7 +57,7 @@ export const RULES = {
   // ---- 3. The ball ---------------------------------------------------------------------------------
   ball: {
     perLevel: 10,            // balls at the start of a level
-    afterHit: 'peg',         // the ball's new colour after it breaks a coloured bucket (switch: features.colorChangeAfterHit):
+    afterHit: 'peg',         // the ball's new colour after it breaks a colour-changer bucket (switch: features.colorChangeAfterHit):
                              //   'peg'    = the bucket's colour     'next' = the next colour in the level
                              //   'random' = any other colour        'keep' = no change
     stuckSeconds: 1.2,       // a ball slower than 35 px/s this long gets nudged free
@@ -69,19 +69,22 @@ export const RULES = {
   //   hits            hits needed to break it (1 = the first hit breaks it)
   //   mustClear       the level is won when every mustClear peg is broken
   //   extraBalls      balls given when it breaks
-  //   countsForStars  included in the "share of pegs cleared" that gives stars 2 and 3
+  //   countsForStars  (no longer used: the level is won by clearing every bucket, stars come from the score)
+  //   changesColor    breaking it turns the ball into this bucket's colour (switch: features.colorChangeAfterHit).
+  //                   Other buckets never change the ball's colour: the level is built around the changers.
   pegTypes: {
     normal:  { points: 100, hits: 1, mustClear: false, extraBalls: 0, countsForStars: true },
     target:  { points: 300, hits: 1, mustClear: true,  extraBalls: 0, countsForStars: true },
     bonus:   { points: 500, hits: 1, mustClear: false, extraBalls: 1, countsForStars: true },
+    changer: { points: 100, hits: 1, mustClear: false, extraBalls: 0, countsForStars: true, changesColor: true },
     default: { points: 100, hits: 1, mustClear: false, extraBalls: 0, countsForStars: true },
   },
 
   // ---- 5. Neutral pegs (colour 0) ------------------------------------------------------------------
   neutral: {
-    deadBuckets: true,       // true: a neutral peg that is not must-clear and gives no balls (e.g. "normal") is an
-                             //   empty bucket. It never breaks, gives no points, no force, does not change the
-                             //   ball, and does not count for stars: it only bounces.
+    deadBuckets: false,      // true: a neutral peg that is not must-clear and gives no balls (e.g. "normal") is an
+                             //   empty bucket that never breaks (an obstacle). Playtest: off, an empty bucket is a
+                             //   regular bucket (no force, no colour, breaks on the first hit).
     pointsMultiplier: 0.5,   // the neutral pegs that do break (neutral targets / bonus) give this share of points
     countsForStars: true,    // false = neutral pegs are left out of the stars share
   },
@@ -125,8 +128,7 @@ export const RULES = {
   // (also on the settings panel beside the game; the panel's "copy" button gives this file back with your values)
   features: {
     cannon: true,            // show the pixel cannon. off: no cannon, only the ball and the aim dots
-    colorChangeAfterHit: false, // the ball changes colour when it breaks a coloured bucket (how: ball.afterHit)
-    colorChangeInFlight: true, // change the ball colour after it is shot (no limit)
+    colorChangeAfterHit: true, // the ball changes colour when it breaks a colour-changer bucket (type "changer"; how: ball.afterHit)
     lowGravityOnHit: true,   // touching a bucket weakens gravity for a few seconds (physics.lowGravityMin, lowGravityHold, lowGravityReturn)
     chargedShot: true,       // hold to charge, let go to shoot. off: a click shoots at once, at the middle speed
     movingCannon: false,      // the cannon slides along the top. off: it stays in the middle
