@@ -3,8 +3,10 @@ import { W, H, TOUCH, PORTRAIT } from './game/rules.js';
 import { Play, KEY } from './game/scene.js';
 import { Tutorial } from './game/tutorial.js';
 import { LevelSelect } from './game/select.js';
+import frameUrl from '../assets/9panel-ui.png';
 import { loadSaved, buildPanel } from './panel.js';
 
+document.documentElement.style.setProperty('--frame-img', `url(${frameUrl})`);   // the frame around the whole window (index.html #screen-frame)
 loadSaved();   // values changed on the settings panel, kept in this browser
 buildPanel();
 // Phones: the settings panel starts closed (it opens as a sheet from the ⚙ button)
