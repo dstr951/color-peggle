@@ -59,7 +59,7 @@ Levels follow `docs/level-format.md` (build them with `npm run editor`), checked
   Aim with the mouse and time the shot.
 - **Charged shot**: press and hold (mouse, finger or Enter), let go to shoot. The longer you hold, the harder the
   shot: a quick tap launches at `launchMin`, a full charge (`chargeTime` seconds) at `launchMax`. A ring round
-  the cannon fills blue → yellow → red and the aim guide gets longer while you charge. The cannon's centre shows the ball's colour.
+  the cannon fills blue → yellow → red and the aim guide gets longer while you charge. The shooter is a paint brush loaded with the ball's colour.
 - Pegs and the ball are Gura's sprites in his colours: `assets/bucket_<colour>_0001.png`, `assets/ball_<colour>_0001.png`.
   Colour ids: 0 blank, 1 red #ca0101, 2 blue #002b9c, 3 yellow #ffb92e, 4 green #519320 (ids above 4: blank art tinted).
   A dead bucket is his blank bucket, darkened. Size: `feel.pegSprite`.

@@ -10,10 +10,9 @@ import { LEVELS, LEVEL_ERRORS, playOf, saveBest, hasWon, levelLabel, levelCount,
 import { Lesson, promptText } from './lesson.js';
 import { beep, star, disc, dot, snapTo } from './fx.js';
 import { RULES, pegRule, paintRule } from '../game-rules.js';
-import { makeLauncher } from './launcher.js';
 import { ComboTone } from './combo-tone.js';
 import { DryingPaint, LINES_DEPTH } from './drying-paint.js';
-// Gura's art: assets/bucket_<colour>_0001.png and assets/ball_<colour>_0001.png.
+// Gura's art: assets/bucket_<colour>_0001.png, assets/ball_<colour>_0001.png and assets/brash_<colour>_0001.png (the brush).
 // Which picture a colour ID gets: RULES.paints in src/game-rules.js (the ball uses the ball_ picture of the same colour).
 const ART = Object.fromEntries(Object.entries(
   import.meta.glob('../../assets/*_0001.png', { eager: true, query: '?url', import: 'default' }),
@@ -24,7 +23,8 @@ const HELD = {}; // arrow keys held down right now
 // colour picker buttons under the score line: big enough for a finger on phones
 const PICK = TOUCH ? { x0: 40, dx: 54, y: 168, r: 22 } : { x0: 44, dx: 46, y: 112, r: 19 };
 const colorName = id => (paintRule(id).asset.match(/bucket_(\w+?)_/)?.[1] ?? '').toUpperCase();   // 'RED', 'BLUE'...
-const RETURN_S = 0.65;   // seconds the caught ball takes to ride back up to the cannon
+const BRUSH_SCALE = 1;   // the brush pictures are 64×128, handle up, hairs down
+const RETURN_S = 0.65;   // seconds the caught ball takes to ride back up to the brush
 // rows inside the frame (24px border + 12px padding): A title, score, balls · B info lines · C colour picker, ◀ LEVELS
 const ROW = TOUCH ? { a: 36, b: 86, c: 114 } : { a: 36, b: 78, c: 100 };
 const IN = 40;   // stats bar content: left margin (inside the frame)
@@ -42,10 +42,13 @@ export class Play extends Phaser.Scene {
     this.load.image('hud_frame', frameUrl);
     this.load.image('palette', paletteUrl);
     for (const [file, url] of Object.entries(ART)) this.load.image(file.replace('_0001.png', ''), url);
-    for (const [id, { asset }] of Object.entries(RULES.paints)) if (!ART[asset]) console.warn(`RULES.paints[${id}]: assets/${asset} not found`);
+    for (const [id, { asset, brush }] of Object.entries(RULES.paints))
+      for (const file of [asset, brush]) if (!ART[file]) console.warn(`RULES.paints[${id}]: assets/${file} not found`);
   }
   // texture of a ball or bucket of colour id, from RULES.paints (blank when the picture is missing)
   art(kind, id) { const k = paintRule(id).asset.replace(/^bucket/, kind).replace('_0001.png', ''); return this.textures.exists(k) ? k : `${kind}_blank`; }
+  // texture of the brush loaded with colour id (the clean brush when the picture is missing)
+  brushArt(id) { const k = paintRule(id).brush.replace('_0001.png', ''); return this.textures.exists(k) ? k : 'brash_blank'; }
   setArt(img, kind, id) { const k = this.art(kind, id); if (img.texture.key !== k) img.setTexture(k); img.clearTint(); return img; }
   // Outline of a ball/bucket picture: its silhouette grown by outlineBlack px in black, then by outlineWhite more px in
   // white. Black and white together read over any paint and over the wall. Baked once per picture and size.
@@ -124,14 +127,12 @@ export class Play extends Phaser.Scene {
       if (p.dead) p.spr.setTint(0x8f877d);
     }
     this.g = this.add.graphics();
-    // pixel cannon (launcher.js): trolley, then the ball, then the barrel over it so the ball sits inside
-    this.cn = makeLauncher(this);
-    this.cnBase = this.add.image(0, 0, 'cn_base').setOrigin(...this.cn.baseOrigin);
-    this.aimSpr = this.add.image(0, 0, 'ball_blank').setScale(R.ballR * 2.3 / 64).setVisible(false);   // ball in the cannon
+    this.aimSpr = this.add.image(0, 0, 'ball_blank').setScale(R.ballR * 2.3 / 64).setVisible(false);   // ball waiting to be shot (shown when the brush is off)
     this.ballOl = this.add.image(0, 0, 'ball_blank').setVisible(false);
     this.ballSpr = this.add.image(0, 0, 'ball_blank').setScale(R.ballR * 2.3 / 64).setVisible(false);  // flying ball
-    this.cnBarrel = this.add.image(0, 0, 'cn_barrel').setOrigin(...this.cn.barrelOrigin);
-    this.cnTip = this.add.image(0, 0, 'cn_tip').setOrigin(...this.cn.barrelOrigin);
+    // the brush: over the ball, so a shot comes out from under its hairs. It turns round its middle.
+    for (const { brush } of Object.values(RULES.paints)) this.textures.get(brush.replace('_0001.png', '')).setFilter(Phaser.Textures.FilterMode.NEAREST);
+    this.brush = this.add.image(0, 0, 'brash_blank').setScale(BRUSH_SCALE);
     this.fg = this.add.graphics();                // particles over the ball
 
     const st = { fontFamily: FONT, fontSize: '22px', fontStyle: '800', color: '#2b2722' };
@@ -151,7 +152,7 @@ export class Play extends Phaser.Scene {
     this.add.text(RX, ROW.b, this.lv.tutorial ? 'TUTORIAL' : `${levelLabel(LEVELS, this.li)}/${levelCount(LEVELS)}`, { ...st, fontSize: TOUCH ? '22px' : '14px', fontStyle: '500', color: '#6b6259' }).setOrigin(1, 0);
     // star goals: 1 for clearing every bucket, 2 and 3 by score
     this.tStars = this.add.text(TOUCH ? IN : 300, ROW.c + (TOUCH ? 0 : 6), '', { ...st, fontSize: TOUCH ? '22px' : '14px', fontStyle: '800', color: '#6b6259' });
-    // the ball's colour, big, beside the cannon: updates when it is picked and whenever a bucket changes it
+    // the ball's colour, big, beside the brush: updates when it is picked and whenever a bucket changes it
     this.badgeBase = R.ballR * 2.3 / 64 * 3.4;
     this.badgeOl = this.add.image(0, 0, 'ball_blank').setVisible(false);
     this.badge = this.add.image(FIELD.x0 + 80, LY, 'ball_blank').setScale(this.badgeBase);
@@ -637,32 +638,29 @@ export class Play extends Phaser.Scene {
       g.lineStyle((1 - k) * 3, lighten(q.c, 0.5), (1 - k) * 0.8); g.strokeCircle(q.x, q.y, 6 + R0 * 0.7 * e);
       if (k < 0.35) { g.fillStyle(q.c, (0.35 - k) * 2.4); g.fillCircle(q.x, q.y, 22 + 30 * k); g.fillStyle(WHITE, (0.35 - k) * 2); g.fillCircle(q.x, q.y, 8 + 8 * k); }
     }
+    const fg = this.fg; fg.clear();               // everything above the brush
     // launcher + short aim guide (direction only)
     const aiming = this.state === 'aim' || this.state === 'charge', pw = this.state === 'charge' ? this.power() : 0;
     const c = Math.cos(this.aim), s = Math.sin(this.aim), bc = colorOf(aiming ? this.color : (b ? b.color : this.color));
     const X = this.cx;
     const cannon = RULES.features.cannon;
-    // rail the trolley rides on (pixel blocks)
-    if (cannon) { g.fillStyle(0x5a534b, 1).fillRect(LX - R.cannonSweep - 48, LY - 25, 2 * R.cannonSweep + 96, 5);
-      g.fillStyle(0x2b2722, 1).fillRect(LX - R.cannonSweep - 54, LY - 28, 6, 11).fillRect(LX + R.cannonSweep + 48, LY - 28, 6, 11); }
     // aim guide: square dots, longer the harder the charge
-    const M = cannon ? this.cn.muzzle : 14;
+    const M = cannon ? this.brush.displayHeight / 2 : 14;   // pivot → tip of the hairs
     if (aiming) { const n = 4 + Math.round(8 * pw); for (let i = 1; i <= n; i++) { const d = M + 8 + i * 20, w = i < 4 ? 6 : 3; g.fillStyle(bc, 0.9 - i * 0.06).fillRect(Math.round(X + c * d - w / 2), Math.round(LY + s * d - w / 2), w, w); } }
-    // charge meter: blocks on an arc over the cannon, blue -> yellow -> red, shaking when full; shown (empty) before the press too
+    // charge meter: blocks on an arc over the brush, blue -> yellow -> red, shaking when full; shown (empty) before the press too
     if (aiming && RULES.features.chargedShot) {
       const j = pw >= 1 ? (Math.sin(T * 60) > 0 ? 2 : -2) : 0, steps = 14, r0 = 52, a0 = Math.PI * 1.12, a1 = Math.PI * 1.88;
       for (let i = 0; i < steps; i++) {
         const t = i / (steps - 1), a = a0 + (a1 - a0) * t, on = t <= pw;
-        g.fillStyle(on ? (t < 0.5 ? lerpColor(HUES[1], HUES[2], t / 0.5) : lerpColor(HUES[2], HUES[0], (t - 0.5) / 0.5)) : 0x000000, on ? 1 : 0.12)
+        fg.fillStyle(on ? (t < 0.5 ? lerpColor(HUES[1], HUES[2], t / 0.5) : lerpColor(HUES[2], HUES[0], (t - 0.5) / 0.5)) : 0x000000, on ? 1 : 0.12)
           .fillRect(Math.round(X + j + Math.cos(a) * r0) - 4, Math.round(LY + Math.sin(a) * r0) - 4, 8, 8);
       }
     }
-    // the cannon: the ball sits inside the barrel's chamber (barrel drawn over it, recoils while charging)
+    // the brush, loaded with the ball's colour: hairs point where the shot goes, pulls back while charging
     const rec = -6 * pw;
-    this.cnBase.setVisible(cannon).setPosition(Math.round(X), LY);
-    this.cnBarrel.setVisible(cannon).setPosition(X + c * rec, LY + s * rec).setRotation(this.aim);
-    this.cnTip.setVisible(cannon).setPosition(X + c * rec, LY + s * rec).setRotation(this.aim).setTint(bc);
-    this.aimSpr.setVisible(aiming).setPosition(X + c * rec, LY + s * rec).setScale(R.ballR * 2.3 / 64);
+    this.brush.setTexture(this.brushArt(aiming ? this.color : (b ? b.color : this.color)))
+      .setVisible(cannon).setPosition(X + c * rec, LY + s * rec).setRotation(this.aim - Math.PI / 2);
+    this.aimSpr.setVisible(aiming && !cannon).setPosition(X + c * rec, LY + s * rec).setScale(R.ballR * 2.3 / 64);
     if (aiming) this.setArt(this.aimSpr, 'ball', this.color);
     // free-ball catcher at the bottom: catch the ball for a free one
     this.tray.setVisible(RULES.catcher.enabled).setPosition(this.bucket, this.by - 4).setScale(R.bw / this.tray.width);
@@ -702,14 +700,13 @@ export class Play extends Phaser.Scene {
       this.setArt(this.ballSpr, 'ball', b.color).setVisible(true).setPosition(snapTo(b.x, R.px), snapTo(b.y, R.px)).setScale(R.ballR * 2.3 / 64);
       this.halo(this.ballSpr, this.ballOl, R.ballR * 2.3 / 64);
     } else { this.ballSpr.setVisible(false); this.ballOl.setVisible(false); }
-    // big ball-colour badge (ball in flight, in the tray's ride or in the cannon)
+    // big ball-colour badge (ball in flight, in the tray's ride or waiting)
     const cc = b ? b.color : this.color;
     if (cc !== this.badgeColor) {
       if (this.badgeColor !== -1) this.tweens.add({ targets: this.badge, scale: this.badgeBase * 1.4, duration: 130, yoyo: true });
       this.badgeColor = cc; this.setArt(this.badge, 'ball', cc);
     }
     this.badge.setVisible(this.lv.colors > 0); this.halo(this.badge, this.badgeOl, this.badgeBase * 1);
-    const fg = this.fg; fg.clear();
     for (const q of this.parts) {
       const al = Math.min(1, q.l * 2.2);
       if (q.sq && !R.px) { const w = q.r * 2.2 * Math.abs(Math.cos(q.rot)) + 1; fg.fillStyle(q.c, al).fillRect(q.x - w / 2, q.y - q.r, w, q.r * 2); } // tumbling confetti
