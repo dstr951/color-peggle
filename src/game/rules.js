@@ -11,7 +11,7 @@ export function syncR() {
     ballR: P.ballRadius, pegR: P.pegRadius, lineW: P.wallThickness, bounce: P.pegBounce, wallBounce: P.wallBounce, edgeBounce: P.edgeBounce,
     pullRange: F.pullRange, pushRange: F.pushRange, balls: RULES.ball.perLevel,
     stuckSeconds: RULES.ball.stuckSeconds,
-    cannonSweep: X.movingCannon ? RULES.cannon.sweep : 0, cannonSpeed: RULES.cannon.speed,
+    cannonSweep: X.movingCannon ? RULES.cannon.sweep : 0, cannonSpeed: RULES.cannon.speed, aimSpeed: RULES.cannon.aimSpeed,
     lastSlowmo: X.slowmoLastTarget ? E.lastTargetSlowmo : 1, slowmoRadius: E.slowmoRadius, pegSprite: E.pegSprite, outlineBlack: E.outlineBlack, outlineWhite: E.outlineWhite,
     fx: X.explosions ? E.particles : 0, paintOnWall: X.paintOnWall ? E.paintOnWall : 0,
     splashShift: E.splashMaxShift, splashPaint: E.splashPaint, bigSplashSpeed: E.bigSplashSpeed,

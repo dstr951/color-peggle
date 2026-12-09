@@ -24,7 +24,7 @@ const RANGE = {
   'scoring.combo.tier1Multiplier': [1, 10, 0.5], 'scoring.combo.tier2Multiplier': [1, 15, 0.5], 'scoring.combo.tier3Multiplier': [1, 25, 0.5], 'scoring.combo.jackpotMultiplier': [1, 10, 0.5],
   'scoring.leftoverBallPoints': [0, 5000, 100],
   'stars.two': [0, 1, 0.01], 'stars.three': [0, 1, 0.01],
-  'cannon.sweep': [0, 450, 5], 'cannon.speed': [0, 2, 0.05], 'catcher.width': [40, 400, 5], 'catcher.freeBalls': [0, 5, 1],
+  'cannon.sweep': [0, 450, 5], 'cannon.speed': [0, 2, 0.05], 'cannon.aimSpeed': [0.3, 4, 0.1], 'catcher.width': [40, 400, 5], 'catcher.freeBalls': [0, 5, 1],
   'feel.lastTargetSlowmo': [0.05, 1, 0.05], 'feel.slowmoRadius': [0, 400, 5], 'feel.pegSprite': [16, 64, 1],
   'feel.particles': [0, 6, 0.25], 'feel.paintOnWall': [0, 1, 0.05], 'feel.pixelSize': [1, 8, 1], 'feel.outlineBlack': [0, 6, 1], 'feel.outlineWhite': [0, 6, 1], 'feel.trailLength': [2, 60, 1], 'feel.paintTrailWidth': [2, 30, 1], 'feel.paintTrailGap': [2, 60, 1], 'feel.paintTrailStrength': [0, 1, 0.05], 'feel.paintTrailLighten': [0, 1, 0.05], 'feel.paintTrailPixel': [0, 6, 1], 'feel.skeins': [0, 12, 1], 'feel.skeinLength': [20, 500, 10], 'feel.dripAmount': [0, 1, 0.05], 'feel.blackAndWhite': [0, 1, 0.05],
 };

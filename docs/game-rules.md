@@ -107,7 +107,7 @@ Levels follow `docs/level-format.md` (build them with `npm run editor`), checked
 - Stars: 1 = all targets cleared, 2 = 70% of all pegs cleared, 3 = 95% (dead buckets are not counted).
 
 ## Keys
-Hold and release to shoot (click, finger, or Enter) · Space / right-click: next colour · 1–9: pick a colour · ←/→ and Enter: aim and shoot ·
+Hold and release to shoot (click, finger, or Enter) · Space / right-click: next colour · 1–9: pick a colour · hold ←/→ to turn the cannon (it takes over from the mouse until the mouse moves; speed `cannon.aimSpeed`), Enter to shoot ·
 R: restart · N / P: next / previous level · Esc: back to the level select.
 
 ## What is fixed and what the level decides

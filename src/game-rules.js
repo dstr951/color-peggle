@@ -112,6 +112,7 @@ export const RULES = {
   cannon: {
     sweep: 300,              // px the cannon slides left/right of centre (0 = fixed cannon)
     speed: 0.55,             // slide speed
+    aimSpeed: 1.6,           // how fast the arrow keys turn the cannon (radians per second)
   },
   catcher: {
     enabled: true,           // the moving paint tray at the bottom

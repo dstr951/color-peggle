@@ -16,6 +16,7 @@ const ART = Object.fromEntries(Object.entries(
 ).map(([path, url]) => [path.split('/').pop(), url]));
 
 export const KEY = { scene: null, tutorial: null };
+const HELD = {}; // arrow keys held down right now
 // colour picker buttons under the score line: big enough for a finger on phones
 const PICK = TOUCH ? { x0: 12, dx: 54, y: 104, r: 22 } : { x0: 20, dx: 24, y: 86, r: 12 };
 // The board is a wall (#ddd6cd); a paint bucket at the top throws the paint ball at it.
@@ -455,6 +456,11 @@ export class Play extends Phaser.Scene {
     this.t += delta;
     this.bucket = W / 2 + (500 - R.bw / 2 - 40) * Math.sin(this.t * 0.0008); // moves across the play field only
     this.cx = LX + R.cannonSweep * Math.sin(this.t / 1000 * R.cannonSpeed);
+    const turn = (HELD.ArrowLeft ? 1 : 0) - (HELD.ArrowRight ? 1 : 0); // held arrows turn the cannon smoothly
+    if (turn && (this.state === 'aim' || this.state === 'charge')) {
+      this.ptr = null; // the keyboard has the cannon until the mouse moves again
+      this.aim = Phaser.Math.Clamp(this.aim + turn * R.aimSpeed * delta / 1000, 0.1, Math.PI - 0.1);
+    }
     if (this.ptr) this.aimAt(this.ptr);
     if (this.state === 'charge') this.charge += delta / 1000;
     let scale = 1;
@@ -612,7 +618,7 @@ window.addEventListener('keydown', e => {
   else if (e.code === 'KeyN') sc.goto(sc.li + 1);
   else if (e.code === 'KeyP') sc.goto(sc.li - 1);
   else if (e.code === 'Enter' && !e.repeat) sc.startCharge();
-  else if (e.code === 'ArrowLeft' && (sc.state === 'aim' || sc.state === 'charge')) sc.aim = Math.min(Math.PI - 0.1, sc.aim + 0.03);
-  else if (e.code === 'ArrowRight' && (sc.state === 'aim' || sc.state === 'charge')) sc.aim = Math.max(0.1, sc.aim - 0.03);
+  else if (e.code === 'ArrowLeft' || e.code === 'ArrowRight') { e.preventDefault(); HELD[e.code] = true; }
 });
-window.addEventListener('keyup', e => { if (e.code === 'Enter') KEY.scene?.release(); });
+window.addEventListener('keyup', e => { HELD[e.code] = false; if (e.code === 'Enter') KEY.scene?.release(); });
+window.addEventListener('blur', () => { HELD.ArrowLeft = HELD.ArrowRight = false; });
