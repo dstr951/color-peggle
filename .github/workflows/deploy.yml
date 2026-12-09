@@ -28,6 +28,8 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
+          # Unique per attempt: a re-run keeps the earlier attempt's artifact in the same run.
+          name: github-pages-${{ github.run_attempt }}
 
   deploy:
     needs: build
@@ -38,3 +40,5 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+        with:
+          artifact_name: github-pages-${{ github.run_attempt }}
