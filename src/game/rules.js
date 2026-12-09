@@ -32,13 +32,19 @@ export const TOUCH = typeof matchMedia === 'function' && matchMedia('(pointer: c
 const vw = typeof innerWidth === 'number' ? innerWidth : 1000, vh = typeof innerHeight === 'number' ? innerHeight : 920;
 export const PORTRAIT = TOUCH && vh > vw * 1.15;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, Math.round(v)));
-export const W = TOUCH && !PORTRAIT ? clamp(920 * vw / vh, 1000, 2100) : 1000;
-export const H = PORTRAIT ? clamp(1000 * vh / vw, 920, 2200) : 920;
+// The top stats bar (title, score, balls, level, colour picker) sits inside a wooden frame HUD_H tall; the cannon starts below it.
+// The board keeps its old size: everything below the bar is the old layout moved down by SHIFT.
+// Frame border is 24px; content keeps 12px more padding inside it, in three rows (see ROW in scene.js).
+export const HUD_H = TOUCH ? 190 : 158;
+export const LY = HUD_H + 62;                // launcher centre (it slides, see cannonSweep); the charge meter arcs 56px above it
+const SHIFT = LY - 112;
+export const W = TOUCH && !PORTRAIT ? clamp((920 + SHIFT) * vw / vh, 1000, 2100) : 1000;
+export const H = PORTRAIT ? clamp(1000 * vh / vw, 920, 2200) : 920 + SHIFT;
 export const FIELD = { x0: (W - 1000) / 2, x1: (W + 1000) / 2 };
-export const LX = W / 2, LY = 112;           // launcher centre (it slides, see cannonSweep)
+export const LX = W / 2;
 export const UI_H = PORTRAIT ? 190 : 0;      // bottom strip for the colour buttons (phone upright)
 export const BY = H - 70 - UI_H;             // paint tray (free-ball catcher) line; its width is R.bw
-export const AREA = { x: FIELD.x0 + 20, y: 150, w: 960, h: BY - 70 - 150 };
+export const AREA = { x: FIELD.x0 + 20, y: 150 + SHIFT, w: 960, h: BY - 70 - 150 - SHIFT };
 // Big colour buttons inside the game (phones): positions for n colours, or null = the small picker at the top left
 export function colorButtons(n) {
   if (!TOUCH || !n) return null;

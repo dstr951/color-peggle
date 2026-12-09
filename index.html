@@ -14,16 +14,12 @@
       html, body { margin: 0; height: 100%; background: #cfc7bc; overflow: hidden; font-family: Rubik, system-ui, sans-serif;
                    overscroll-behavior: none; -webkit-tap-highlight-color: transparent; }
       body { display: flex; height: 100vh; height: 100dvh; box-sizing: border-box;
-             /* 24px = thickness of #screen-frame: the page sits inside it */
-             padding: calc(24px + env(safe-area-inset-top)) calc(24px + env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) calc(24px + env(safe-area-inset-left)); }
+             padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
       /* the game takes every touch: no page scroll, zoom, text selection or long-press menu over it */
       #game { flex: 1; height: 100%; min-width: 0; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
       #panel { width: 330px; height: 100%; overflow-y: auto; background: #f4f0ea; border-left: 1px solid #c9c0b4;
                color: #2b2722; font-size: 13px; box-sizing: border-box; }
       body.no-panel #panel { display: none; }
-      /* wooden frame around the whole browser window: assets/9panel-ui.png (192px, 12px border), drawn 2x, pixels kept sharp */
-      #screen-frame { position: fixed; inset: 0; pointer-events: none; z-index: 2; box-sizing: border-box; image-rendering: pixelated;
-                      border: 24px solid transparent; border-image: var(--frame-img) 12 / 24px stretch; }
       #panel header { position: sticky; top: 0; background: #f4f0ea; padding: 12px 14px 10px; border-bottom: 1px solid #ddd4c8; z-index: 1; }
       #panel h2 { margin: 0 0 2px; font-size: 15px; font-weight: 800; }
       #panel header p { margin: 0 0 8px; color: #6b6259; font-size: 12px; }
@@ -48,25 +44,25 @@
       #panel .seg button { font: inherit; font-size: 12px; border: 1px solid #c9c0b4; background: #fff; padding: 2px 8px; cursor: pointer; margin-left: -1px; }
       #panel .seg button:first-child { border-radius: 6px 0 0 6px; } #panel .seg button:last-child { border-radius: 0 6px 6px 0; }
       #panel .seg button.on { background: #2b2722; color: #fff; border-color: #2b2722; }
-      #panel-toggle { position: fixed; top: 34px; right: 354px; z-index: 5; font-size: 16px; width: 32px; height: 32px; border-radius: 8px;
+      #panel-toggle { position: fixed; top: 10px; right: 340px; z-index: 5; font-size: 16px; width: 32px; height: 32px; border-radius: 8px;
                       border: 1px solid #c9c0b4; background: #f4f0ea; cursor: pointer; }
-      body.no-panel #panel-toggle { right: 34px; }
-      #fs-toggle { position: fixed; top: 34px; right: 394px; z-index: 5; font-size: 16px; width: 32px; height: 32px; border-radius: 8px;
+      body.no-panel #panel-toggle { right: 10px; }
+      #fs-toggle { position: fixed; top: 10px; right: 380px; z-index: 5; font-size: 16px; width: 32px; height: 32px; border-radius: 8px;
                    border: 1px solid #c9c0b4; background: #f4f0ea; cursor: pointer; }
-      body.no-panel #fs-toggle { right: 74px; }
+      body.no-panel #fs-toggle { right: 50px; }
       /* phones and small tablets: the settings panel is a sheet over the bottom of the game, closed at start */
       @media (max-width: 760px), (max-height: 500px) {
-        #panel { position: fixed; left: 24px; right: 24px; bottom: 24px; width: auto; height: 62vh; height: 62dvh; z-index: 6;
+        #panel { position: fixed; left: 0; right: 0; bottom: 0; width: auto; height: 62vh; height: 62dvh; z-index: 6;
                  border-left: 0; border-top: 1px solid #c9c0b4; border-radius: 14px 14px 0 0; box-shadow: 0 -8px 30px rgba(0,0,0,.25);
                  padding-bottom: env(safe-area-inset-bottom); overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
-        #panel-toggle, body.no-panel #panel-toggle { right: calc(34px + env(safe-area-inset-right)); top: calc(34px + env(safe-area-inset-top)); }
-        #fs-toggle, body.no-panel #fs-toggle { right: calc(80px + env(safe-area-inset-right)); top: calc(34px + env(safe-area-inset-top)); }
+        #panel-toggle, body.no-panel #panel-toggle { right: calc(10px + env(safe-area-inset-right)); top: calc(10px + env(safe-area-inset-top)); }
+        #fs-toggle, body.no-panel #fs-toggle { right: calc(56px + env(safe-area-inset-right)); top: calc(10px + env(safe-area-inset-top)); }
       }
       /* phones: the game fills the screen, so the ⚙ and full screen buttons sit in the bottom right corner, clear of the score */
       @media (pointer: coarse) {
-        #panel-toggle, body.no-panel #panel-toggle { top: auto; right: calc(34px + env(safe-area-inset-right)); bottom: calc(34px + env(safe-area-inset-bottom)); }
-        #fs-toggle, body.no-panel #fs-toggle { top: auto; right: calc(34px + env(safe-area-inset-right)); bottom: calc(84px + env(safe-area-inset-bottom)); }
-        body:not(.no-panel) #panel-toggle { bottom: calc(62dvh + 34px); }
+        #panel-toggle, body.no-panel #panel-toggle { top: auto; right: calc(10px + env(safe-area-inset-right)); bottom: calc(10px + env(safe-area-inset-bottom)); }
+        #fs-toggle, body.no-panel #fs-toggle { top: auto; right: calc(10px + env(safe-area-inset-right)); bottom: calc(60px + env(safe-area-inset-bottom)); }
+        body:not(.no-panel) #panel-toggle { bottom: calc(62dvh + 10px); }
         body:not(.no-panel) #fs-toggle { display: none; }
       }
       #fs-toggle svg { width: 60%; height: 60%; display: block; margin: auto; }
@@ -88,7 +84,6 @@
   </head>
   <body>
     <div id="game"></div>
-    <div id="screen-frame"></div>
     <button id="panel-toggle" title="Show / hide the settings">⚙</button>
     <button id="fs-toggle" title="Full screen" hidden><svg viewBox="0 0 24 24" fill="none" stroke="#2b2722" stroke-width="2.4" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
     <aside id="panel">
