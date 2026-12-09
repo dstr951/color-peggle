@@ -6,7 +6,7 @@ import { RULES } from './game-rules.js';
 import { syncR } from './game/rules.js';
 import { KEY } from './game/scene.js';
 
-const STORE = 'splatter.rules.v3'; // bump when the defaults change so old saved values do not hide them
+const STORE = 'splatter.rules.v5'; // bump when the defaults change so old saved values do not hide them
 const DEFAULTS = structuredClone(RULES);
 
 // slider ranges [min, max, step]; anything not listed gets 0 .. 2× its default
@@ -23,7 +23,7 @@ const RANGE = {
   'stars.two': [0, 1, 0.01], 'stars.three': [0, 1, 0.01],
   'cannon.sweep': [0, 450, 5], 'cannon.speed': [0, 2, 0.05], 'catcher.width': [40, 400, 5], 'catcher.freeBalls': [0, 5, 1],
   'feel.lastTargetSlowmo': [0.05, 1, 0.05], 'feel.slowmoRadius': [0, 400, 5], 'feel.pegSprite': [16, 64, 1],
-  'feel.particles': [0, 6, 0.25], 'feel.paintOnWall': [0, 1, 0.05], 'feel.pixelSize': [1, 8, 1], 'feel.outlineBlack': [0, 6, 1], 'feel.outlineWhite': [0, 6, 1], 'feel.trailLength': [2, 60, 1], 'feel.skeins': [0, 12, 1], 'feel.skeinLength': [20, 500, 10], 'feel.dripAmount': [0, 1, 0.05], 'feel.blackAndWhite': [0, 1, 0.05],
+  'feel.particles': [0, 6, 0.25], 'feel.paintOnWall': [0, 1, 0.05], 'feel.pixelSize': [1, 8, 1], 'feel.outlineBlack': [0, 6, 1], 'feel.outlineWhite': [0, 6, 1], 'feel.trailLength': [2, 60, 1], 'feel.paintTrailWidth': [2, 30, 1], 'feel.paintTrailGap': [2, 60, 1], 'feel.paintTrailStrength': [0, 1, 0.05], 'feel.paintTrailLighten': [0, 1, 0.05], 'feel.paintTrailPixel': [0, 6, 1], 'feel.skeins': [0, 12, 1], 'feel.skeinLength': [20, 500, 10], 'feel.dripAmount': [0, 1, 0.05], 'feel.blackAndWhite': [0, 1, 0.05],
 };
 const POINTS = [0, 2000, 50], HITS = [1, 5, 1], EXTRA = [0, 5, 1];
 const rangeOf = (path, v) => RANGE[path] || (path.endsWith('.points') ? POINTS : path.endsWith('.hits') ? HITS
@@ -109,7 +109,8 @@ function rulesText() { // the RULES object as JS, keys unquoted, to paste into s
 export function buildPanel() {
   const panel = document.getElementById('panel'), body = panel.querySelector('.body');
   const order = ['features', 'physics', 'colorForce', 'ball', 'pegTypes', 'neutral', 'scoring', 'stars', 'cannon', 'catcher', 'feel'];
-  for (const k of [...order, ...Object.keys(RULES).filter(k => !order.includes(k))]) {
+  const skip = ['paints']; // asset names and colours, not values to slide
+  for (const k of [...order, ...Object.keys(RULES).filter(k => !order.includes(k) && !skip.includes(k))]) {
     if (RULES[k] && typeof RULES[k] === 'object') group(label(k), RULES[k], k + '.', body, k === 'features' || k === 'physics');
   }
   const syncAll = () => body.querySelectorAll('.row').forEach(r => r.sync?.());
