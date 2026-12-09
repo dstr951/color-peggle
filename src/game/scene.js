@@ -107,8 +107,8 @@ export class Play extends Phaser.Scene {
   menu() { this.scene.start('select', { level: this.li }); }
   goto(i) { this.scene.restart({ level: ((i % LEVELS.length) + LEVELS.length) % LEVELS.length }); }
 
-  aimAt(p) {
-    if (this.state !== 'aim') return;
+  aimAt(p) { // aim before the shot and while charging it
+    if (this.state !== 'aim' && this.state !== 'charge') return;
     let a = Math.atan2(p.y - LY, p.x - this.cx);
     if (a < 0) a = p.x < this.cx ? Math.PI : 0;
     this.aim = Phaser.Math.Clamp(a, 0.1, Math.PI - 0.1);
@@ -207,7 +207,19 @@ export class Play extends Phaser.Scene {
     beep(262 * 2 ** (Math.min(this.hits, 24) / 12), 0.12, 'triangle', 0.1);
     if (rule.extraBalls > 0) { this.balls += rule.extraBalls; this.pop(p.x, p.y - 50, `+${rule.extraBalls} BALL`, '#ffb703', 24); beep(880, 0.2, 'sine', 0.1); }
     this.shake(big ? 110 : 40, big ? 0.004 : 0.0012);
-    if (R.takeColor && p.color && p.color !== this.ball.color) { this.ball.color = this.color = p.color; }
+    if (p.color) this.afterHit(p.color);
+  }
+  // the ball's colour after it breaks a coloured bucket: RULES.features.colorChangeAfterHit + RULES.ball.afterHit
+  afterHit(pegColor) {
+    if (!RULES.features.colorChangeAfterHit) return;
+    const n = this.lv.colors, cur = this.ball.color, mode = RULES.ball.afterHit;
+    let c = cur;
+    if (mode === 'peg') c = pegColor;
+    else if (mode === 'next' && n) c = (cur % n) + 1;
+    else if (mode === 'random' && n > 1) { c = 1 + Math.floor(Math.random() * (n - 1)); if (c >= cur) c++; }
+    if (c === cur) return;
+    this.ball.color = this.color = c;
+    this.rings.push({ x: this.ball.x, y: this.ball.y, c: colorOf(c), t: 0.12, big: false }); // small flash in the new colour
   }
   targetsLeft() { return this.targets.filter(p => !p.gone); }
   endTurn(free) {
@@ -384,7 +396,7 @@ window.addEventListener('keydown', e => {
   else if (e.code === 'KeyN') sc.goto(sc.li + 1);
   else if (e.code === 'KeyP') sc.goto(sc.li - 1);
   else if (e.code === 'Enter' && !e.repeat) sc.startCharge();
-  else if (e.code === 'ArrowLeft' && sc.state === 'aim') sc.aim = Math.min(Math.PI - 0.1, sc.aim + 0.03);
-  else if (e.code === 'ArrowRight' && sc.state === 'aim') sc.aim = Math.max(0.1, sc.aim - 0.03);
+  else if (e.code === 'ArrowLeft' && (sc.state === 'aim' || sc.state === 'charge')) sc.aim = Math.min(Math.PI - 0.1, sc.aim + 0.03);
+  else if (e.code === 'ArrowRight' && (sc.state === 'aim' || sc.state === 'charge')) sc.aim = Math.max(0.1, sc.aim - 0.03);
 });
 window.addEventListener('keyup', e => { if (e.code === 'Enter') KEY.scene?.release(); });

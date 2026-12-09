@@ -30,7 +30,7 @@ const rangeOf = (path, v) => RANGE[path] || (path.endsWith('.points') ? POINTS :
   : path.endsWith('.extraBalls') ? EXTRA : [0, Math.max(1, v * 2), Number.isInteger(v) ? 1 : 0.01]);
 // changing these only shows on a fresh level, so the level restarts when you let go
 const RESTART = /^(ball\.perLevel|feel\.pegSprite|neutral\.deadBuckets|pegTypes\.)/;
-const CHOICES = { 'colorForce.sameColor': ['push', 'pull', 'none'], 'colorForce.differentColor': ['push', 'pull', 'none'] };
+const CHOICES = { 'ball.afterHit': ['peg', 'next', 'random', 'keep'], 'colorForce.sameColor': ['push', 'pull', 'none'], 'colorForce.differentColor': ['push', 'pull', 'none'] };
 
 const get = path => path.split('.').reduce((o, k) => o[k], RULES);
 function set(path, v) { const ks = path.split('.'), last = ks.pop(); ks.reduce((o, k) => o[k], RULES)[last] = v; }

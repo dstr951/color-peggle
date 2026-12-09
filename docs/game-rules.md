@@ -40,7 +40,9 @@ Levels follow `docs/level-format.md` (build them with `npm run editor`), checked
   the ball (`neutral.deadBuckets` in `src/game-rules.js`; `false` makes them break like before). It does not count for stars.
   A neutral `target` or `bonus` is not dead: it vanishes when hit like any other peg.
 - **Every peg except a dead bucket disappears the moment it is hit.**
-- **The ball takes the colour of the coloured peg it hits** (`takeColor`), so the forces change mid-flight.
+- **After breaking a coloured bucket the ball changes colour** (switch `features.colorChangeAfterHit`; how: `ball.afterHit` =
+  `peg` the bucket's colour, `next` the next colour, `random` another colour, `keep` no change), so the forces change mid-flight.
+- You can keep aiming while the shot charges.
 - Level lines are walls: the ball bounces off them.
 
 ## Cannon and bucket

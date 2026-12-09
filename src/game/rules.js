@@ -9,7 +9,7 @@ export function syncR() {
   Object.assign(R, {
     gravity: P.gravity, launchMin: P.launchMin, launchMax: P.launchMax, chargeTime: P.chargeTime, maxSpeed: P.maxSpeed,
     ballR: P.ballRadius, pegR: P.pegRadius, lineW: P.wallThickness, bounce: P.pegBounce, wallBounce: P.wallBounce, edgeBounce: P.edgeBounce,
-    pullRange: F.range, balls: RULES.ball.perLevel, takeColor: RULES.ball.takesPegColor,
+    pullRange: F.range, balls: RULES.ball.perLevel, 
     flipsPerShot: RULES.ball.colorChangesPerShot, stuckSeconds: RULES.ball.stuckSeconds,
     cannonSweep: X.movingCannon ? RULES.cannon.sweep : 0, cannonSpeed: RULES.cannon.speed,
     lastSlowmo: X.slowmoLastTarget ? E.lastTargetSlowmo : 1, slowmoRadius: E.slowmoRadius, pegSprite: E.pegSprite,

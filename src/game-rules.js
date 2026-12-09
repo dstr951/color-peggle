@@ -41,7 +41,9 @@ export const RULES = {
   // ---- 3. The ball ---------------------------------------------------------------------------------
   ball: {
     perLevel: 10,            // balls at the start of a level
-    takesPegColor: true,     // the ball turns the colour of each coloured peg it breaks
+    afterHit: 'peg',         // the ball's new colour after it breaks a coloured bucket (switch: features.colorChangeAfterHit):
+                             //   'peg'    = the bucket's colour     'next' = the next colour in the level
+                             //   'random' = any other colour        'keep' = no change
     colorChangesPerShot: 3,  // times the player may change the ball colour during one shot
     stuckSeconds: 1.2,       // a ball slower than 35 px/s this long gets nudged free
   },
@@ -97,6 +99,7 @@ export const RULES = {
   // (also on the settings panel beside the game; the panel's "copy" button gives this file back with your values)
   features: {
     cannon: true,            // show the pixel cannon. off: no cannon, only the ball and the aim dots
+    colorChangeAfterHit: true, // the ball changes colour when it breaks a coloured bucket (how: ball.afterHit)
     colorChangeInFlight: true, // change the ball colour after it is shot (ball.colorChangesPerShot times)
     chargedShot: true,       // hold to charge, let go to shoot. off: a click shoots at once, at the middle speed
     movingCannon: true,      // the cannon slides along the top. off: it stays in the middle
