@@ -15,7 +15,7 @@ const ART = Object.fromEntries(Object.entries(
   import.meta.glob('../../assets/*_0001.png', { eager: true, query: '?url', import: 'default' }),
 ).map(([path, url]) => [path.split('/').pop(), url]));
 
-export const KEY = { scene: null };
+export const KEY = { scene: null, tutorial: null };
 const HELD = {}; // arrow keys held down right now
 // colour picker buttons under the score line: big enough for a finger on phones
 const PICK = TOUCH ? { x0: 12, dx: 54, y: 104, r: 22 } : { x0: 20, dx: 24, y: 86, r: 12 };
@@ -58,7 +58,7 @@ export class Play extends Phaser.Scene {
     if (ol.texture.key !== name) ol.setTexture(name);
     ol.setVisible(true).setPosition(spr.x, spr.y).setScale(spr.scaleX / base);
   }
-  init(data) { this.li = Phaser.Math.Clamp(data?.level ?? 0, 0, Math.max(0, LEVELS.length - 1)); }
+  init(data) { this.li = Phaser.Math.Clamp(data?.level ?? 0, 0, Math.max(0, LEVELS.length - 1)); this.showTutorial = !!data?.tutorial; }
 
   create() {
     KEY.scene = this;
@@ -138,6 +138,8 @@ export class Play extends Phaser.Scene {
     this.input.on('pointerup', () => this.release());
     this.input.on('gameout', () => this.release());
     this.input.on('wheel', (p, o, dx, dy) => { if (this.state === 'aim') this.cycle(dy > 0 ? 1 : -1); });
+    // only when entering from the level select: R / N / P and "next level" restart this scene without the flag
+    if (this.showTutorial) this.scene.launch('tutorial');
   }
 
   noLevels() {
@@ -607,6 +609,7 @@ export class Play extends Phaser.Scene {
 // Keyboard: Space next colour · 1-9 pick colour · hold Enter to charge, release to shoot · ←/→ aim · R restart · N/P next/previous level · Esc level select
 window.addEventListener('keydown', e => {
   const sc = KEY.scene; if (!sc) return;
+  if (KEY.tutorial) { if (!e.repeat) KEY.tutorial.next(); return; }   // tutorial on screen: any key moves on
   if (e.code === 'Escape') { sc.menu(); return; }
   if (sc.state === 'none') return;
   if (e.code === 'Space') { e.preventDefault(); sc.cycle(); }

@@ -103,5 +103,5 @@ export class LevelSelect extends Phaser.Scene {
     else if (c.y + CH + 20 > cam.scrollY + H) this.scrollTo(c.y + CH + 20 - H);
   }
   scrollTo(y) { this.cameras.main.scrollY = Phaser.Math.Clamp(y, 0, this.maxScroll); }
-  play(i) { beep(330, 0.12, 'square', 0.05); this.scene.start('play', { level: i }); }
+  play(i) { beep(330, 0.12, 'square', 0.05); this.scene.start('play', { level: i, tutorial: true }); }
 }
