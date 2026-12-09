@@ -9,9 +9,9 @@ export function pegForce(b, p) {
   const F = RULES.colorForce;
   if (!F.enabled || !p.color || !b.color || p.gone) return null;
   const dx = p.x - b.x, dy = p.y - b.y, d2 = dx * dx + dy * dy;
-  if (d2 > F.range ** 2) return null;
   const same = p.color === b.color, mode = same ? F.sameColor : F.differentColor;
   if (mode !== 'pull' && mode !== 'push') return null;
+  if (d2 > (mode === 'pull' ? F.pullRange : F.pushRange) ** 2) return null;
   const k = same ? 1 : F.differences[b.color]?.[p.color] ?? 1;
   const pull = mode === 'pull', d = Math.sqrt(d2) || 1;
   const f = Math.min(F.strength * k / (d2 + F.softening), (pull ? F.maxPull : F.maxPush) * k) * (pull ? 1 : -1);
