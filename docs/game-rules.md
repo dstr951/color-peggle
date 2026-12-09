@@ -49,12 +49,13 @@ Levels follow `docs/level-format.md` (build them with `npm run editor`), checked
 - **Charged shot**: press and hold (mouse, finger or Enter), let go to shoot. The longer you hold, the harder the
   shot: a quick tap launches at `launchMin`, a full charge (`chargeTime` seconds) at `launchMax`. A ring round
   the cannon fills blue → yellow → red and the aim guide gets longer while you charge. The cannon's centre shows the ball's colour.
-- Every peg is drawn as Gura's paint bucket (`assets/bucket_red_0001.png`), with its paint recoloured to the peg's
-  colour (grey for neutral, pale and dull for a dead bucket). Size: `feel.pegSprite`.
+- Pegs and the ball are Gura's sprites in his colours: `assets/bucket_<colour>_0001.png`, `assets/ball_<colour>_0001.png`.
+  Colour ids: 0 blank, 1 red #ca0101, 2 blue #002b9c, 3 yellow #ffb92e, 4 green #6eff00 (ids above 4: blank art tinted).
+  A dead bucket is his blank bucket, darkened. Size: `feel.pegSprite`.
 - A paint tray moves along the bottom: catch the ball in it for a free ball.
 
 ## Look
-- The board is a wall, colour `#ddd6cd`. Paint thrown at it stays: blots, spatter and drips running down.
+- The board is one plain colour, `#ddd6cd`, top to bottom. Paint thrown at it stays: blots, spatter and drips running down.
 - Most buckets sit faded. Targets (dark ring) and bonus buckets (gold star) glow, and any peg that is pulling or pushing the ball lights up
   (a faint tether for pull, a ripple for push).
 - Particles: `feel.particles` multiplies every particle amount (4 = four times the old amount). Shards are mixed paint
