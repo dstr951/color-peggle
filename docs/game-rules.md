@@ -49,4 +49,7 @@ Levels follow `docs/level-format.md` (build them with `npm run editor`), checked
 
 ## Keys
 Click to shoot · Space / right-click: next colour · 1–9: pick a colour · ←/→ and Enter: aim and shoot ·
-R: restart · N / P: next / previous level.
+R: restart · N / P: next / previous level · Esc: back to the level select.
+
+The game opens on the level select: one card per playable file in `src/levels/` (sorted by file name), with a
+preview and the best stars and score on this device. Click a card, or use the arrow keys and Enter.

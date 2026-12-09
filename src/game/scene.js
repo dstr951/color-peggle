@@ -4,7 +4,7 @@ import Phaser from 'phaser';
 import { R, W, H, LX, LY, BY, BW, FONT } from './rules.js';
 import { step, pegForce } from './physics.js';
 import { colorOf, css } from './colors.js';
-import { LEVELS, LEVEL_ERRORS, playOf } from './levels.js';
+import { LEVELS, LEVEL_ERRORS, playOf, saveBest } from './levels.js';
 import { beep, star } from './fx.js';
 import bucketUrl from '../../assets/bucket-red.png'; // art by Gura: every peg is this paint bucket
 
@@ -64,10 +64,14 @@ export class Play extends Phaser.Scene {
     this.tSub = this.add.text(20, 50, '', { ...st, fontSize: '14px', fontStyle: '500', color: '#6b6259' });
     this.add.text(W - 20, 52, `LEVEL ${this.li + 1}/${LEVELS.length} · ${this.lv.name.toUpperCase()}`, { ...st, fontSize: '14px', fontStyle: '500', color: '#6b6259' }).setOrigin(1, 0);
     if (LEVEL_ERRORS.length) this.add.text(W / 2, H - 6, `${LEVEL_ERRORS.length} level file(s) skipped: see the browser console`, { ...st, fontSize: '13px', fontStyle: '500', color: '#b5470b' }).setOrigin(0.5, 1);
+    this.tMenu = this.add.text(W - 20, 72, '◀ LEVELS (ESC)', { ...st, fontSize: '13px', fontStyle: '800', color: '#6b6259' })
+      .setOrigin(1, 0).setInteractive({ useHandCursor: true })
+      .on('pointerover', () => this.tMenu.setColor('#2b2722')).on('pointerout', () => this.tMenu.setColor('#6b6259'));
     this.tBig = this.add.text(W / 2, H / 2 - 240, 'LAST TARGET!', { ...st, fontSize: '44px', color: '#ffb703', stroke: '#2b2722', strokeThickness: 10 }).setOrigin(0.5).setAlpha(0);
 
     this.input.on('pointermove', p => { this.ptr = { x: p.x, y: p.y }; this.aimAt(p); });
-    this.input.on('pointerdown', p => {
+    this.input.on('pointerdown', (p, over) => {
+      if (over.includes(this.tMenu)) { this.menu(); return; }
       if (this.state === 'over') { this.goto(this.won ? this.li + 1 : this.li); return; }
       if (p.rightButtonDown()) { this.cycle(); return; }
       if (this.state === 'aim') { this.aimAt(p); this.shoot(); } else this.cycle();
@@ -99,6 +103,7 @@ export class Play extends Phaser.Scene {
     this.add.text(40, 60, ['NO PLAYABLE LEVEL', '', ...(lines.length ? lines : ['src/levels/ has no level files'])].join('\n'),
       { fontFamily: FONT, fontSize: '16px', color: '#ffffff', wordWrap: { width: W - 80 } });
   }
+  menu() { this.scene.start('select', { level: this.li }); }
   goto(i) { this.scene.restart({ level: ((i % LEVELS.length) + LEVELS.length) % LEVELS.length }); }
 
   aimAt(p) {
@@ -181,6 +186,7 @@ export class Play extends Phaser.Scene {
     this.state = 'over'; this.won = win;
     const frac = this.lv.pegs.filter(p => p.gone).length / this.total;
     const n = win ? 1 + (frac >= R.starAt[0]) + (frac >= R.starAt[1]) : 0;
+    if (win) saveBest(this.lv.file, n, this.score);
     this.add.rectangle(W / 2, H / 2, W, H, INK, 0.84);
     this.add.text(W / 2, H / 2 - 140, win ? 'LEVEL CLEARED' : 'OUT OF BALLS', { fontFamily: FONT, fontSize: '54px', fontStyle: '800', color: '#ffffff' }).setOrigin(0.5);
     const g = this.add.graphics();
@@ -189,6 +195,8 @@ export class Play extends Phaser.Scene {
     this.add.text(W / 2, H / 2 + 92, `${Math.round(frac * 100)}% of the pegs cleared`, { fontFamily: FONT, fontSize: '18px', color: '#b9b4e6' }).setOrigin(0.5);
     const next = win ? (this.li + 1 < LEVELS.length ? 'click for the next level' : 'click to start again from level 1') : 'click or press R to try again';
     this.add.text(W / 2, H / 2 + 140, next, { fontFamily: FONT, fontSize: '20px', color: '#ffffff' }).setOrigin(0.5);
+    this.add.text(W / 2, H / 2 + 172, 'Esc: level select', { fontFamily: FONT, fontSize: '16px', color: '#b9b4e6' }).setOrigin(0.5);
+    this.children.bringToTop(this.tMenu);
     beep(win ? 523 : 160, 0.4, 'triangle', 0.12);
   }
 
@@ -289,9 +297,11 @@ export class Play extends Phaser.Scene {
   }
 }
 
-// Keyboard: Space next colour · 1-9 pick colour · Enter shoot · ←/→ aim · R restart · N/P next/previous level
+// Keyboard: Space next colour · 1-9 pick colour · Enter shoot · ←/→ aim · R restart · N/P next/previous level · Esc level select
 window.addEventListener('keydown', e => {
-  const sc = KEY.scene; if (!sc || sc.state === 'none') return;
+  const sc = KEY.scene; if (!sc) return;
+  if (e.code === 'Escape') { sc.menu(); return; }
+  if (sc.state === 'none') return;
   if (e.code === 'Space') { e.preventDefault(); sc.cycle(); }
   else if (/^Digit[1-9]$/.test(e.code)) sc.setColor(+e.code.slice(5));
   else if (e.code === 'KeyR') sc.goto(sc.li);
