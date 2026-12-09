@@ -23,8 +23,16 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            editor/package-lock.json
       - run: npm ci
       - run: npm run build
+      # The level editor is served from /editor/ next to the game.
+      - run: npm ci
+        working-directory: editor
+      - run: npm run build -- --outDir ../dist/editor --emptyOutDir
+        working-directory: editor
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
