@@ -32,6 +32,7 @@ export function formatAjvErrors(ajvErrors) {
  * - every peg color is at most max_colors
  * - every point is inside 0..width, 0..height
  * - no line has zero length
+ * - a curved line's control point is inside the level
  */
 export function checkLevelRules(level) {
   const errors = [];
@@ -55,6 +56,11 @@ export function checkLevelRules(level) {
     if (outside(line.x2, line.y2)) errors.push({ path, message: `end ${where(line.x2, line.y2)}`, target });
     if (line.x1 === line.x2 && line.y1 === line.y2) {
       errors.push({ path, message: 'has zero length', target });
+    }
+    if ((line.cx === undefined) !== (line.cy === undefined)) {
+      errors.push({ path, message: 'needs both cx and cy for a curve, or neither', target });
+    } else if (line.cx !== undefined && outside(line.cx, line.cy)) {
+      errors.push({ path, message: `control point ${where(line.cx, line.cy)}`, target });
     }
   });
 

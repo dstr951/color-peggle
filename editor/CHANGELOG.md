@@ -6,6 +6,10 @@ version numbers match `version` in `editor/package.json`.
 
 ## [Unreleased]
 
+### Added
+
+- Curved lines: select a line and drag the round handle in its middle to bend it, or use **Bend line** / **Straighten line** in the Properties panel. Curves are stored as an optional control point `cx`, `cy` on the line (see `docs/level-format.md`).
+
 ## [0.1.0] - 2026-12-09
 
 First version: a separate Vite app in `editor/` for building levels visually.

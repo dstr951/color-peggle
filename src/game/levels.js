@@ -6,11 +6,14 @@ import { RULES, pegRule, MAX_PAINT } from '../game-rules.js';
 
 const files = import.meta.glob(['../levels/*.json', '!../levels/level.schema.json'], { eager: true, import: 'default' });
 import { checkLevelRules } from '../levels/level-rules.js';
+import { toSegments } from '../levels/curve.js';
+
+const CURVE_TOLERANCE = 0.75; // px: how far the straight pieces of a curved wall may stray from the true curve
 
 // Same checks as scripts/validate-levels.js: the shape from level.schema.json (written out here, because the
 // schema library compiles code at runtime, which the browser page may forbid), then Daniel's shared rule checks.
 const num = v => typeof v === 'number' && Number.isFinite(v);
-const KEYS = { top: ['$schema', 'width', 'height', 'max_colors', 'pegs', 'lines'], peg: ['x', 'y', 'type', 'color'], line: ['x1', 'y1', 'x2', 'y2', 'type'] };
+const KEYS = { top: ['$schema', 'width', 'height', 'max_colors', 'pegs', 'lines'], peg: ['x', 'y', 'type', 'color'], line: ['x1', 'y1', 'x2', 'y2', 'cx', 'cy', 'type'] };
 const extra = (o, keys, path, err) => Object.keys(o).forEach(k => { if (!keys.includes(k)) err.push(`${path} must NOT have additional properties '${k}'`); });
 
 export function validate(lv) {
@@ -35,6 +38,7 @@ export function validate(lv) {
     if (!l || typeof l !== 'object') return err.push(`lines[${i}] must be object`);
     extra(l, KEYS.line, `lines[${i}]`, err);
     if (![l.x1, l.y1, l.x2, l.y2].every(num)) err.push(`lines[${i}] needs numeric x1 y1 x2 y2`);
+    if ([l.cx, l.cy].some(v => v !== undefined && !num(v))) err.push(`lines[${i}] needs numeric cx and cy`);
     if (l.type !== undefined && (typeof l.type !== 'string' || !l.type)) err.push(`lines[${i}].type must be a non-empty string`);
   });
   if (err.length) return err;
@@ -54,7 +58,9 @@ for (const path of Object.keys(files).sort()) {
   LEVELS.push({
     file, name: title(file), colors: lv.max_colors, bottom: oy + lv.height * s,
     pegs: lv.pegs.map(p => ({ x: ox + p.x * s, y: oy + p.y * s, type: p.type, color: p.color })),
-    lines: lv.lines.map(l => ({ x1: ox + l.x1 * s, y1: oy + l.y1 * s, x2: ox + l.x2 * s, y2: oy + l.y2 * s, type: l.type })),
+    // a curved line becomes a chain of short straight walls, so drawing and collision treat every wall alike
+    lines: lv.lines.flatMap(l => toSegments({ x1: ox + l.x1 * s, y1: oy + l.y1 * s, x2: ox + l.x2 * s, y2: oy + l.y2 * s,
+      cx: l.cx === undefined ? undefined : ox + l.cx * s, cy: l.cy === undefined ? undefined : oy + l.cy * s, type: l.type }, CURVE_TOLERANCE)),
   });
 }
 

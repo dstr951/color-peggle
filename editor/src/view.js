@@ -1,6 +1,8 @@
 // Canvas drawing and hit testing. The level is fitted into the canvas with the same
 // uniform scale the game uses: s = min(canvasW / width, canvasH / height), centered.
 
+import { curveMid, distanceTo, isCurved } from '../../src/levels/curve.js';
+
 const PAD = 24; // screen pixels around the level
 const HANDLE = 6; // half size of a line endpoint handle
 const LINE_HIT = 7; // how close (px) a click must be to a line
@@ -19,14 +21,6 @@ export function colorFor(id) {
   if (!(id > 0)) return '#9e9e9e'; // 0 = neutral
   return `hsl(${((id - 1) * 137.508) % 360}, 75%, 60%)`;
 }
-
-const segmentDistance = (px, py, ax, ay, bx, by) => {
-  const dx = bx - ax;
-  const dy = by - ay;
-  const len2 = dx * dx + dy * dy;
-  const t = len2 ? Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / len2)) : 0;
-  return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
-};
 
 export function createView(canvas) {
   const ctx = canvas.getContext('2d');
@@ -58,11 +52,15 @@ export function createView(canvas) {
     if (selection?.kind === 'lines') {
       const l = level.lines[selection.index];
       if (l) {
-        for (const end of [1, 2]) {
-          if (Math.hypot(px - sx(l[`x${end}`]), py - sy(l[`y${end}`])) <= HANDLE + 3) {
-            return { kind: 'lines', index: selection.index, handle: end };
-          }
-        }
+        // the nearest handle wins, so the middle one stays reachable on a short line
+        const m = curveMid(l);
+        const handles = [
+          { handle: 1, x: l.x1, y: l.y1 },
+          { handle: 2, x: l.x2, y: l.y2 },
+          { handle: 'bend', x: m.x, y: m.y },
+        ].map((h) => ({ ...h, d: Math.hypot(px - sx(h.x), py - sy(h.y)) }));
+        const near = handles.filter((h) => h.d <= HANDLE + 3).sort((a, b) => a.d - b.d)[0];
+        if (near) return { kind: 'lines', index: selection.index, handle: near.handle };
       }
     }
     const r = pegRadius(level) + 3;
@@ -72,8 +70,10 @@ export function createView(canvas) {
       if (d <= r && (!best || d < best.d)) best = { kind: 'pegs', index, d };
     });
     if (!best) {
+      const at = toLevel(px, py);
       level.lines.forEach((l, index) => {
-        const d = segmentDistance(px, py, sx(l.x1), sy(l.y1), sx(l.x2), sy(l.y2));
+        // distance in screen px: measure in level units, then scale
+        const d = distanceTo(l, at.x, at.y, 0.5 / t.s) * t.s;
         if (d <= LINE_HIT && (!best || d < best.d)) best = { kind: 'lines', index, d };
       });
     }
@@ -120,7 +120,8 @@ export function createView(canvas) {
       const path = () => {
         ctx.beginPath();
         ctx.moveTo(sx(l.x1), sy(l.y1));
-        ctx.lineTo(sx(l.x2), sy(l.y2));
+        if (isCurved(l)) ctx.quadraticCurveTo(sx(l.cx), sy(l.cy), sx(l.x2), sy(l.y2));
+        else ctx.lineTo(sx(l.x2), sy(l.y2));
       };
       if (invalid.has(`lines:${i}`)) {
         path();
@@ -187,6 +188,14 @@ export function createView(canvas) {
       for (const end of [1, 2]) {
         ctx.fillRect(sx(l[`x${end}`]) - HANDLE, sy(l[`y${end}`]) - HANDLE, HANDLE * 2, HANDLE * 2);
       }
+      // The round handle in the middle sits on the curve: drag it to bend the line.
+      const m = curveMid(l);
+      ctx.beginPath();
+      ctx.arc(sx(m.x), sy(m.y), HANDLE, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = COLORS.levelBg;
+      ctx.lineWidth = 2;
+      ctx.stroke();
     }
 
     // Ghost peg under the cursor for the Peg tool

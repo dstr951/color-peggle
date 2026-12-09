@@ -31,7 +31,7 @@ To build levels visually, use the level editor: `npm run editor`, then Export th
 | `height` | yes | number > 0 | Height of the level's coordinate space, in level units. |
 | `max_colors` | yes | integer ≥ 0 | Number of colors the level uses. See [Colors](#colors). |
 | `pegs` | yes | array | Pegs: points the ball collides with. May be empty. |
-| `lines` | yes | array | Lines: straight segments that block the ball. May be empty. |
+| `lines` | yes | array | Lines: walls that block the ball, straight or curved. May be empty. |
 
 No other fields are allowed, at the top level or on pegs and lines, so a typo like `maxColors` is reported as an error.
 
@@ -57,11 +57,22 @@ A peg is a point. The level doesn't set its size: the game draws it and decides 
 |---|---|---|---|
 | `x1`, `y1` | yes | number | Start point. |
 | `x2`, `y2` | yes | number | End point. Must be a different point from the start. |
+| `cx`, `cy` | no | number | Control point of a curve. Give both or neither. Inside the level, like every point. See [Curves](#curves). |
 | `type` | no | non-empty string | Kind of line, if the game distinguishes any. |
 
 Lines have no color.
 
-Each line is one straight segment. For a bent wall, use several lines that share endpoints. The game decides line thickness.
+Without `cx`/`cy` a line is one straight segment. The game decides line thickness.
+
+### Curves
+
+With `cx` and `cy` the line is a **quadratic Bézier curve**: it starts at `(x1, y1)`, ends at `(x2, y2)` and is pulled toward the control point `(cx, cy)` without touching it. The middle of the curve is at `((x1 + 2·cx + x2) / 4, (y1 + 2·cy + y2) / 4)`. A control point on the straight line between the ends gives a straight wall.
+
+```json
+{ "x1": 100, "y1": 600, "x2": 500, "y2": 600, "cx": 300, "cy": 400 }
+```
+
+In the editor, select a line and drag the round handle in its middle (or press **Bend line**); **Straighten line** removes the curve. The game turns a curve into many short straight walls (within a pixel of the true curve), so the ball bounces off it like any other wall.
 
 ## Colors
 
@@ -105,5 +116,6 @@ The script checks each file against the schema and also checks:
 - that every peg's `color` is at most `max_colors`
 - that every point is inside `width` × `height`
 - that no line has zero length
+- that `cx` and `cy` come together and the control point is inside the level
 
 It prints `OK` or the list of errors for each file, and exits with code 1 if any file is invalid.
