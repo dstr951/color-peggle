@@ -10,6 +10,7 @@ import { beep, star, disc, dot, snapTo } from './fx.js';
 import { RULES, pegRule, paintRule } from '../game-rules.js';
 import { makeLauncher } from './launcher.js';
 import { ComboTone } from './combo-tone.js';
+import { TRAY } from './tutorial.js';
 // Gura's art: assets/bucket_<colour>_0001.png and assets/ball_<colour>_0001.png.
 // Which picture a colour ID gets: RULES.paints in src/game-rules.js (the ball uses the ball_ picture of the same colour).
 const ART = Object.fromEntries(Object.entries(
@@ -558,8 +559,8 @@ export class Play extends Phaser.Scene {
     // paint tray at the bottom: catch the ball for a free one
     if (RULES.catcher.enabled) {
     g.fillStyle(0x000000, 0.12).fillRoundedRect(this.bucket - R.bw / 2 + 3, this.by + 2, R.bw, 26, 8);
-    g.fillStyle(0x5a534b, 1).fillRoundedRect(this.bucket - R.bw / 2, this.by - 4, R.bw, 26, 8);
-    g.fillStyle(GOLD, 1).fillRoundedRect(this.bucket - R.bw / 2 + 6, this.by - 4, R.bw - 12, 8, 4);
+    g.fillStyle(TRAY.body, 1).fillRoundedRect(this.bucket - R.bw / 2, this.by - 4, R.bw, 26, 8);
+    g.fillStyle(TRAY.rim, 1).fillRoundedRect(this.bucket - R.bw / 2 + 6, this.by - 4, R.bw - 12, 8, 4);
     }
     // colour picker (click a colour, or Space / wheel / 1-9): before the shot and in flight
     const canFlip = this.state === 'fly' && RULES.features.colorChangeInFlight;
