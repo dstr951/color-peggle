@@ -128,7 +128,11 @@ export const RULES = {
     trailLength: 22,         // ball trail: how many recent positions it shows (longer = longer trail)
     skeins: 4,               // Pollock: lines of paint flung from each broken bucket
     skeinLength: 160,        // Pollock: average length of a flung line, px
-    paintTrailWidth: 5,      // px; width of the paint line the ball leaves (thicker where the ball is slow)
+    paintTrailWidth: 10,     // px; size of each paint dot the ball leaves behind it
+    paintTrailGap: 18,       // px between dots (smaller = closer to a line)
+    paintTrailStrength: 0.45,// how strong the dots show (0 = invisible, 1 = full paint)
+    paintTrailLighten: 0.35, // how much lighter than the ball's colour (0 = same, 1 = white)
+    paintTrailPixel: 2,      // px; the dots are pixel-art circles made of blocks this big (0 = smooth circles)
     dripAmount: 0.6,         // Pollock: how much the flying ball drips (0 = none, 1 = a continuous line)
     blackAndWhite: 0.25,     // Pollock: share of the paint that is black or white instead of the bucket's colour
     splashPaint: 10,        // amount of paint in each hit's splash (1 = the original amount, 2 = double)

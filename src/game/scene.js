@@ -170,11 +170,14 @@ export class Play extends Phaser.Scene {
         if (Math.random() < 0.02 * amt) disc(this.paint, b.x, b.y, 2 + Math.random() * 3, c, 0.85, R.px);
         this.paintDirty = true;
       }
-    } else if (last) {
-      const w = RULES.feel.paintTrailWidth * (sp < 250 ? 1.4 - sp / 625 : 1); // a little thicker where the ball is slow
-      if (R.px) disc(this.paint, b.x, b.y, w / 2, c, 1, R.px);
-      else { this.paint.lineStyle(w, c, 1).lineBetween(last.x, last.y, b.x, b.y); this.paint.fillStyle(c, 1).fillCircle(b.x, b.y, w / 2); }
-      this.paintDirty = true;
+    } else if (last) { // a row of light pixel-art circles along the flight
+      const F = RULES.feel, gap = Math.max(2, F.paintTrailGap);
+      this.trailRun = (this.trailRun || 0) + Math.hypot(b.x - last.x, b.y - last.y);
+      if (this.trailRun >= gap) {
+        this.trailRun %= gap;
+        disc(this.paint, b.x, b.y, F.paintTrailWidth / 2, lighten(c, F.paintTrailLighten), F.paintTrailStrength, Math.round(F.paintTrailPixel));
+        this.paintDirty = true;
+      }
     }
     this.lastDrip = { x: b.x, y: b.y };
   }

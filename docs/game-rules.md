@@ -59,8 +59,8 @@ Levels follow `docs/level-format.md` (build them with `npm run editor`), checked
 - A paint tray moves along the bottom: catch the ball in it for a free ball.
 
 ## Look
-- **Paint trail** (`features.paintTrail`, width `feel.paintTrailWidth`): the flying ball paints a line of its colour on the wall
-  the whole way, and it stays. No explosions or force lines by default (`features.explosions`, `features.forceLines`).
+- **Paint trail** (`features.paintTrail`): the flying ball leaves a row of light pixel-art circles in its colour on the wall,
+  and they stay (`feel.paintTrailWidth`, `paintTrailGap`, `paintTrailStrength`, `paintTrailLighten`, `paintTrailPixel`). No explosions or force lines by default (`features.explosions`, `features.forceLines`).
 - Optional short fading ribbon behind the ball: `features.ballTrail` (length `feel.trailLength`).
 - Paint on the wall is Daniel's square splash. Optional, off by default: **Jackson Pollock style** (`features.pollock`): a broken bucket pours a little and flings long thin skeins of paint
   across the wall (`feel.skeins`, `feel.skeinLength`), some in black or white (`feel.blackAndWhite`); the ball's paint trail becomes
