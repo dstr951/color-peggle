@@ -6,7 +6,7 @@ import { RULES } from './game-rules.js';
 import { syncR } from './game/rules.js';
 import { KEY } from './game/scene.js';
 
-const STORE = 'splatter.rules.v6'; // bump when the defaults change so old saved values do not hide them
+const STORE = 'splatter.rules.v7'; // bump when the defaults change so old saved values do not hide them
 const DEFAULTS = structuredClone(RULES);
 
 // slider ranges [min, max, step]; anything not listed gets 0 .. 2× its default
@@ -15,7 +15,7 @@ const RANGE = {
   'physics.chargeTime': [0.2, 3, 0.05], 'physics.maxSpeed': [300, 3000, 10], 'physics.ballRadius': [4, 24, 1],
   'physics.pegRadius': [6, 30, 1], 'physics.wallThickness': [2, 20, 1],
   'physics.pegBounce': [0, 1.2, 0.01], 'physics.wallBounce': [0, 1.2, 0.01], 'physics.edgeBounce': [0, 1.2, 0.01],
-  'colorForce.range': [0, 500, 5], 'colorForce.strength': [0, 3e7, 1e5],
+  'colorForce.pullRange': [0, 500, 5], 'colorForce.pushRange': [0, 500, 5], 'colorForce.strength': [0, 3e7, 1e5],
   'colorForce.softening': [10, 3000, 10], 'colorForce.maxPull': [0, 6000, 50], 'colorForce.maxPush': [0, 3000, 50],
   'ball.perLevel': [1, 30, 1], 'ball.stuckSeconds': [0.2, 5, 0.1],
   'neutral.pointsMultiplier': [0, 2, 0.05], 'scoring.sameColorMultiplier': [1, 5, 0.5],

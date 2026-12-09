@@ -37,11 +37,12 @@ export const RULES = {
       3: { 1: 1, 2: 1, 4: 1 },
       4: { 1: 1, 2: 1, 3: 1 },
     },
-    range: 200,              // px; pegs further away do nothing
+    pullRange: 205,          // px; a pulling peg further away than this does nothing
+    pushRange: 100,          // px; a pushing peg further away than this does nothing
     strength: 3e6,           // overall strength; falls off with distance²
     softening: 210,          // keeps the force finite very close to a peg
     maxPull: 2000,           // strongest possible pull, px/s²
-    maxPush: 200,            // strongest possible push, px/s²; keep below gravity or the ball can hover
+    maxPush: 400,            // strongest possible push, px/s²
   },
 
   // ---- 3. The ball ---------------------------------------------------------------------------------
@@ -128,7 +129,7 @@ export const RULES = {
     pollockCanvas: false,    // with pollock: the wall starts with a faint drip painting
     forceLines: true,        // pulling buckets show a line to the ball, pushing ones a ripple
     scorePopups: true,       // floating "+points" numbers
-    screenShake: true,       // the screen shakes on shots and big hits
+    screenShake: false,       // the screen shakes on shots and big hits
     sound: true,             // beeps
     pixelLook: false,         // light pixel-art look: crisp sprites, paint and particles in small square blocks
   },
