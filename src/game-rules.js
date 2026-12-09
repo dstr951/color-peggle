@@ -24,8 +24,8 @@ export const RULES = {
     ballRadius: 10,        // px
     pegRadius: 13,         // px; the level only gives peg centres
     wallThickness: 6,      // px; level lines
-    pegBounce: 0.25,       // bounce off a peg: 1 = perfect, 0 = stops dead
-    wallBounce: 0.7,       // bounce off level lines
+    pegBounce: 0.1,        // bounce off a peg: 1 = perfect, 0 = stops dead
+    wallBounce: 0.5,       // bounce off level lines
     edgeBounce: 0.5,       // bounce off the screen sides and the ceiling
   },
 
@@ -89,13 +89,13 @@ export const RULES = {
     // Combo: the more buckets one ball breaks in a single shot, the more each one is worth.
     // Tiers by hits in this shot. From tierN hits on, every bucket scores × tierN multiplier (the highest tier reached).
     // At jackpot hits: JACKPOT — everything this shot already scored is multiplied by the jackpot multiplier
-    // (×2 on everything), and so is every bucket after it. A new shot starts from ×1 again.
+    // (×7 with the default setting), and so is every bucket after it. A new shot starts from ×1 again.
     combo: {
       enabled: true,         // false = no combo, every bucket scores its plain points
       tier1Hits: 3,  tier1Multiplier: 2,   // "NICE"
       tier2Hits: 6,  tier2Multiplier: 3,   // "GREAT"
       tier3Hits: 10, tier3Multiplier: 5,   // "AMAZING"
-      jackpotHits: 15, jackpotMultiplier: 2, // "JACKPOT": × on the whole shot (0 hits = no jackpot)
+      jackpotHits: 15, jackpotMultiplier: 7, // "JACKPOT": × on the whole shot (0 hits = no jackpot)
     },
     leftoverBallPoints: 1000,// points for every ball left when the level is won
   },
@@ -127,7 +127,7 @@ export const RULES = {
     movingCannon: false,      // the cannon slides along the top. off: it stays in the middle
     slowmoLastTarget: true,  // slow motion when the ball nears the last target
     explosions: true,        // shockwave + paint particles when a bucket breaks (off: only Daniel's splash)
-    confetti: true,          // colourful look: hits throw mixed paint colours, white, gold and confetti; sparkle trail;
+    confetti: false,         // colourful look: hits throw mixed paint colours, white, gold and confetti; sparkle trail;
                              //   a bigger burst from the cannon the harder the shot; fireworks on a win (off: one-colour drops)
     paintOnWall: true,       // paint splashes stay on the wall
     paintTrail: true,        // the flying ball paints a line of its colour on the wall, all the way, and it stays
