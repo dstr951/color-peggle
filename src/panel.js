@@ -17,7 +17,7 @@ const RANGE = {
   'physics.pegBounce': [0, 1.2, 0.01], 'physics.wallBounce': [0, 1.2, 0.01], 'physics.edgeBounce': [0, 1.2, 0.01],
   'colorForce.leastDifferent': [0, 1, 0.01], 'colorForce.range': [0, 500, 5], 'colorForce.strength': [0, 3e7, 1e5],
   'colorForce.softening': [10, 3000, 10], 'colorForce.maxPull': [0, 6000, 50], 'colorForce.maxPush': [0, 3000, 50],
-  'ball.perLevel': [1, 30, 1], 'ball.colorChangesPerShot': [0, 10, 1], 'ball.stuckSeconds': [0.2, 5, 0.1],
+  'ball.perLevel': [1, 30, 1], 'ball.stuckSeconds': [0.2, 5, 0.1],
   'neutral.pointsMultiplier': [0, 2, 0.05], 'scoring.sameColorMultiplier': [1, 5, 0.5], 'scoring.comboEvery': [1, 20, 1],
   'scoring.comboMax': [1, 10, 1], 'scoring.leftoverBallPoints': [0, 5000, 100],
   'stars.two': [0, 1, 0.01], 'stars.three': [0, 1, 0.01],

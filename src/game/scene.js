@@ -66,7 +66,7 @@ export class Play extends Phaser.Scene {
     const colored = this.lv.colors > 0;
     Object.assign(this, {
       balls: R.balls, score: 0, state: 'aim', aim: Math.PI / 2, color: colored ? 1 : 0, ball: null,
-      parts: [], trail: [], acc: 0, t: 0, hits: 0, flips: 0, slow: 0, bucket: W / 2, won: false,
+      parts: [], trail: [], acc: 0, t: 0, hits: 0, slow: 0, bucket: W / 2, won: false,
       total: this.lv.pegs.filter(p => !p.dead).length || 1, cx: LX, ptr: null, rings: [], charge: 0,
     });
     // what must be cleared and what counts for stars: RULES.pegTypes / RULES.neutral (src/game-rules.js)
@@ -152,18 +152,18 @@ export class Play extends Phaser.Scene {
   shoot() {
     const c = Math.cos(this.aim), s = Math.sin(this.aim), pw = this.power(), v = R.launchMin + (R.launchMax - R.launchMin) * pw;
     this.ball = { x: this.cx + c * 16, y: LY + s * 16, vx: c * v, vy: s * v, color: this.color };
-    this.balls--; this.hits = 0; this.flips = R.flipsPerShot; this.trail = []; this.slow = 0; this.acc = 0;
+    this.balls--; this.hits = 0; this.trail = []; this.slow = 0; this.acc = 0;
     this.state = 'fly'; beep(120 + 120 * pw, 0.15 + 0.1 * pw, 'square', 0.05 + 0.04 * pw);
     this.shake(60 + 80 * pw, 0.0015 + 0.003 * pw);
   }
-  // change the ball colour: before the shot freely, during the flight a limited number of times
+  // change the ball colour: before the shot and during the flight, without limit
   cycle(dir = 1) { this.setColor(this.lv.colors ? (((this.color - 1 + dir) % this.lv.colors) + this.lv.colors) % this.lv.colors + 1 : 0); }
   setColor(c) {
     if (!this.lv.colors || c < 1 || c > this.lv.colors) return;
     if (this.state === 'aim' || this.state === 'charge') { this.color = c; beep(420 + c * 90, 0.06); return; }
     if (this.state !== 'fly' || c === this.ball.color) return;
-    if (!RULES.features.colorChangeInFlight || this.flips <= 0) { beep(90, 0.08, 'sawtooth', 0.05); return; }
-    this.flips--; this.ball.color = this.color = c;
+    if (!RULES.features.colorChangeInFlight) { beep(90, 0.08, 'sawtooth', 0.05); return; }
+    this.ball.color = this.color = c;
     this.burst(this.ball.x, this.ball.y, colorOf(c), 4, 140);
     beep(420 + c * 90, 0.09, 'sine', 0.1);
   }
@@ -464,14 +464,13 @@ export class Play extends Phaser.Scene {
     g.fillStyle(0x5a534b, 1).fillRoundedRect(this.bucket - R.bw / 2, BY - 4, R.bw, 26, 8);
     g.fillStyle(GOLD, 1).fillRoundedRect(this.bucket - R.bw / 2 + 6, BY - 4, R.bw - 12, 8, 4);
     }
-    // colour picker (click a colour, or Space / wheel / 1-9): before the shot, and in flight while changes are left
-    const canFlip = this.state === 'fly' && RULES.features.colorChangeInFlight && this.flips > 0;
+    // colour picker (click a colour, or Space / wheel / 1-9): before the shot and in flight
+    const canFlip = this.state === 'fly' && RULES.features.colorChangeInFlight;
     if (aiming || this.state === 'fly') for (let i = 1; i <= this.lv.colors; i++) {
       const x = 20 + i * 24, y = 86, cur = i === (b ? b.color : this.color), a = aiming || canFlip ? 1 : 0.3;
       if (cur) g.fillStyle(INK, a).fillRect(x - 11, y - 11, 22, 22).fillStyle(WALL, 1).fillRect(x - 9, y - 9, 18, 18);
       const w = cur ? 14 : 10; g.fillStyle(colorOf(i), a).fillRect(x - w / 2, y - w / 2, w, w);
     }
-    if (this.state === 'fly' && RULES.features.colorChangeInFlight) for (let i = 0; i < this.flips; i++) g.fillStyle(INK, 0.7).fillRect(32 + i * 9, 102, 5, 5); // changes left
     // ball and trail
     if (b) {
       // trail: a tapered ribbon in the ball's colour (each piece keeps the colour the ball had there), fading out behind
@@ -492,7 +491,7 @@ export class Play extends Phaser.Scene {
     // HUD: balls as dots
     for (let i = 0; i < Math.min(this.balls, 20); i++) { g.fillStyle(INK, 0.85); g.fillCircle(28 + i * 20, 28, 7); }
     const tl = this.targetsLeft().length;
-    this.tSub.setText(`TARGETS ${tl}` + (this.state === 'fly' ? `   ·   COLOUR CHANGES LEFT ${this.flips}` : this.state === 'charge' ? `   ·   POWER ${Math.round(this.power() * 100)}%`
+    this.tSub.setText(`TARGETS ${tl}` + (this.state === 'charge' ? `   ·   POWER ${Math.round(this.power() * 100)}%`
       : `   ·   HOLD TO CHARGE, LET GO TO SHOOT` + (this.lv.colors ? `   ·   SPACE, WHEEL OR 1-${this.lv.colors}: COLOUR` : '')));
     this.tScore.setText(this.score.toLocaleString('en'));
   }
