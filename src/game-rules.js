@@ -18,9 +18,9 @@ export const RULES = {
     ballRadius: 10,        // px
     pegRadius: 13,         // px; the level only gives peg centres
     wallThickness: 6,      // px; level lines
-    pegBounce: 0.5,       // bounce off a peg: 1 = perfect, 0 = stops dead
-    wallBounce: 0.8,       // bounce off level lines
-    edgeBounce: 0.9,       // bounce off the screen sides and the ceiling
+    pegBounce: 0.25,       // bounce off a peg: 1 = perfect, 0 = stops dead
+    wallBounce: 0.7,       // bounce off level lines
+    edgeBounce: 0.5,       // bounce off the screen sides and the ceiling
   },
 
   // ---- 2. Colour forces ----------------------------------------------------------------------------
@@ -37,11 +37,11 @@ export const RULES = {
       3: { 1: 1, 2: 1, 4: 1 },
       4: { 1: 1, 2: 1, 3: 1 },
     },
-    range: 140,              // px; pegs further away do nothing
-    strength: 6e6,           // overall strength; falls off with distance²
-    softening: 220,          // keeps the force finite very close to a peg
-    maxPull: 3600,           // strongest possible pull, px/s²
-    maxPush: 700,            // strongest possible push, px/s²; keep below gravity or the ball can hover
+    range: 200,              // px; pegs further away do nothing
+    strength: 3e6,           // overall strength; falls off with distance²
+    softening: 210,          // keeps the force finite very close to a peg
+    maxPull: 2000,           // strongest possible pull, px/s²
+    maxPush: 200,            // strongest possible push, px/s²; keep below gravity or the ball can hover
   },
 
   // ---- 3. The ball ---------------------------------------------------------------------------------
