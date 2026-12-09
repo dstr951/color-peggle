@@ -1,8 +1,15 @@
 // Colour IDs → real colours, and how "different" two colour IDs are.
-// 0 is neutral. 1..max_colors sit evenly on a colour wheel, in this fixed order.
+// The colours come from RULES.paints (src/game-rules.js): 0 is the empty bucket, 1..max_colors the paints.
+import { RULES, paintRule } from '../game-rules.js';
+
 export const NEUTRAL = 0x9aa0b8;
-export const HUES = [0xff4d6d, 0x3a86ff, 0xffbe0b, 0x2ec4b6, 0x9b5de5, 0xfb5607, 0x06d6a0, 0xf15bb5];
-export const colorOf = id => (id ? HUES[(id - 1) % HUES.length] : NEUTRAL);
+const hex = s => parseInt(s.slice(1), 16);
+// The paint of a colour ID as a number, or null when the bucket has no paint (no splash)
+export const paintOf = id => { const c = paintRule(id).color; return c == null ? null : hex(c); };
+// A colour to draw things with (glows, ball, trail): the paint, or neutral grey when there is none
+export const colorOf = id => paintOf(id) ?? NEUTRAL;
+// Every paint colour, for rainbow bursts and confetti
+export const HUES = Object.values(RULES.paints).filter(p => p.color != null).map(p => hex(p.color));
 export const css = n => '#' + n.toString(16).padStart(6, '0');
 
 // 0 = same colour (or neutral), 1 = opposite side of the level's wheel.

@@ -22,8 +22,10 @@ Levels follow `docs/level-format.md` (build them with `npm run editor`), checked
 `npm run validate-levels` (`src/levels/level-rules.js`). This page says what the game does with them. 
 
 ## Colours
-- Colour `0` is neutral (grey). Colours `1..max_colors` sit evenly on a colour wheel: 1 red, 2 blue, 3 yellow,
-  4 teal, 5 purple, 6 orange, 7 green, 8 pink (`src/game/colors.js`).
+- Each colour ID is a paint bucket picture from `assets/`, set in `RULES.paints` (`src/game-rules.js`) with
+  its picture and its paint colour (sampled from that picture): 0 empty bucket (no paint), 1 red `#ca0101`,
+  2 blue `#002b9c`, 3 yellow `#ffb92e`, 4 green `#6eff00`. A paint whose `color` is `null` throws no splash.
+  A level's `max_colors` can be at most the highest ID in `paints`; a level above it is skipped.
 - The ball always has one of the level's colours. Before the shot: Space, mouse wheel or keys 1–9.
   During the flight: Space or click, `flipsPerShot` times per shot.
 

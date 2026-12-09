@@ -3,11 +3,15 @@
 import Phaser from 'phaser';
 import { R, W, H, LX, LY, BY, BW, FONT, NAME } from './rules.js';
 import { step, pegForce } from './physics.js';
-import { colorOf, css, HUES } from './colors.js';
+import { colorOf, paintOf, css, HUES } from './colors.js';
 import { LEVELS, LEVEL_ERRORS, playOf, saveBest } from './levels.js';
 import { beep, star } from './fx.js';
 import { RULES, pegRule } from '../game-rules.js';
-import bucketUrl from '../../assets/bucket_red_0001.png'; // art by Gura: every peg is this paint bucket
+
+// Paint bucket art by Gura, one picture per colour ID (which picture: RULES.paints in src/game-rules.js)
+const ASSETS = Object.fromEntries(Object.entries(
+  import.meta.glob('../../assets/bucket_*.png', { eager: true, query: '?url', import: 'default' }),
+).map(([path, url]) => [path.split('/').pop(), url]));
 
 export const KEY = { scene: null };
 // The board is a wall (#ddd6cd); a paint bucket at the top throws the paint ball at it.
@@ -20,7 +24,12 @@ const lighten = (c, t) => lerpColor(c, WHITE, t);
 
 export class Play extends Phaser.Scene {
   constructor() { super('play'); }
-  preload() { this.load.image('bucket', bucketUrl); }
+  preload() {
+    for (const [id, { asset }] of Object.entries(RULES.paints)) {
+      if (ASSETS[asset]) this.load.image('bucket-' + id, ASSETS[asset]);
+      else console.warn(`RULES.paints[${id}]: assets/${asset} not found`);
+    }
+  }
   init(data) { this.li = Phaser.Math.Clamp(data?.level ?? 0, 0, Math.max(0, LEVELS.length - 1)); }
 
   create() {
@@ -54,12 +63,10 @@ export class Play extends Phaser.Scene {
       walls.lineStyle(R.lineW, 0x5a534b, 1).lineBetween(L.x1, L.y1, L.x2, L.y2);
       walls.fillStyle(0x5a534b, 1).fillCircle(L.x1, L.y1, R.lineW / 2).fillCircle(L.x2, L.y2, R.lineW / 2);
     }
-    this.textures.get('bucket').setFilter(Phaser.Textures.FilterMode.NEAREST);
     this.under = this.add.graphics();             // glows, tethers and ripples under the pegs
-    // every peg is Gura's paint bucket, its paint recoloured to the peg's colour
-    for (let id = 0; id <= this.lv.colors; id++) this.bucketTexture(id);
-    this.bucketTexture('dead');
-    for (const p of this.lv.pegs) p.spr = this.add.image(p.x, p.y, 'bucket-' + (p.dead ? 'dead' : p.color)).setScale(R.pegSprite / 64);
+    // every peg is the paint bucket picture of its colour; dead pegs are the empty bucket (0)
+    for (const id of Object.keys(RULES.paints)) if (this.textures.exists('bucket-' + id)) this.textures.get('bucket-' + id).setFilter(Phaser.Textures.FilterMode.NEAREST);
+    for (const p of this.lv.pegs) p.spr = this.add.image(p.x, p.y, 'bucket-' + (p.dead ? 0 : p.color)).setScale(R.pegSprite / 64);
     this.g = this.add.graphics();
 
     const st = { fontFamily: FONT, fontSize: '22px', fontStyle: '800', color: '#2b2722' };
@@ -84,24 +91,6 @@ export class Play extends Phaser.Scene {
     this.input.on('pointerup', () => this.release());
     this.input.on('gameout', () => this.release());
     this.input.on('wheel', (p, o, dx, dy) => { if (this.state === 'aim') this.cycle(dy > 0 ? 1 : -1); });
-  }
-
-  // Copy of assets/bucket_red_0001.png with its red paint swapped for colour `id` (shading kept)
-  bucketTexture(id) {
-    const key = 'bucket-' + id; if (this.textures.exists(key)) return;
-    const src = this.textures.get('bucket').getSourceImage(), w = src.width, h = src.height;
-    const tex = this.textures.createCanvas(key, w, h), ctx = tex.getContext();
-    ctx.drawImage(src, 0, 0);
-    const img = ctx.getImageData(0, 0, w, h), d = img.data, dead = id === 'dead', c = dead ? 0xe9e4dc : colorOf(id);
-    const cr = (c >> 16) & 255, cg = (c >> 8) & 255, cb = c & 255;
-    for (let i = 0; i < d.length; i += 4) {
-      if (d[i + 3] && d[i] > 110 && d[i + 1] < 90 && d[i + 2] < 90) { // red paint pixel
-        const k = dead ? 0.55 + 0.45 * Math.min(1, d[i] / 230) : Math.min(1.15, d[i] / 205); // dead: empty, dull inside
-        d[i] = Math.min(255, cr * k); d[i + 1] = Math.min(255, cg * k); d[i + 2] = Math.min(255, cb * k);
-      }
-    }
-    ctx.putImageData(img, 0, 0); tex.refresh();
-    tex.setFilter(Phaser.Textures.FilterMode.NEAREST);
   }
 
   noLevels() {
@@ -156,6 +145,7 @@ export class Play extends Phaser.Scene {
     if (this.parts.length > 4000) this.parts.splice(0, this.parts.length - 4000);
   }
   splash(x, y, c, vx = 0, vy = 0) { // paint thrown on the wall: a blot, spatter, and drips that run down
+    if (c == null) return; // a bucket without paint (RULES.paints color: null) throws nothing
     // the splash lands past the peg along the ball's direction at impact, further the faster it hit
     const sp = Math.hypot(vx, vy);
     if (sp > 0) { const d = R.splashShift * Math.min(1, sp / R.maxSpeed); x += vx / sp * d; y += vy / sp * d; }
@@ -196,7 +186,7 @@ export class Play extends Phaser.Scene {
     if (p.hp > 1) { // a tough peg: this hit only cracks it
       if (this.t - p.cool < 150) return; // one touch = one hit
       p.cool = this.t; p.hp--; p.cracks = (p.cracks || 0) + 1;
-      this.burst(p.x, p.y, col, 10, 200); this.splash(p.x, p.y, col, vx, vy);
+      this.burst(p.x, p.y, col, 10, 200); this.splash(p.x, p.y, paintOf(p.color), vx, vy);
       beep(200, 0.08, 'square', 0.06); this.cameras.main.shake(50, 0.002);
       return;
     }
@@ -213,7 +203,7 @@ export class Play extends Phaser.Scene {
     this.burst(p.x, p.y, col, big ? 40 : 26, big ? 460 : 320, true);
     this.burst(p.x, p.y, lighten(col, 0.6), big ? 12 : 6, 260);
     if (big) this.burst(p.x, p.y, colorOf(this.ball.color), 14, 520, true);
-    this.splash(p.x, p.y, col, vx, vy);
+    this.splash(p.x, p.y, paintOf(p.color), vx, vy);
     beep(262 * 2 ** (Math.min(this.hits, 24) / 12), 0.12, 'triangle', 0.1);
     if (rule.extraBalls > 0) { this.balls += rule.extraBalls; this.pop(p.x, p.y - 50, `+${rule.extraBalls} BALL`, '#ffb703', 24); beep(880, 0.2, 'sine', 0.1); }
     this.cameras.main.shake(big ? 130 : 60, big ? 0.006 : 0.0025);
