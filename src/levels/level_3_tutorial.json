@@ -1,0 +1,14 @@
+{
+  "$schema": "./level.schema.json",
+  "width": 1600,
+  "height": 900,
+  "max_colors": 2,
+  "mid_flight_color": true,
+  "tutorial": "midflight",
+  "pegs": [
+    { "x": 800, "y": 560, "type": "normal", "color": 1, "step": 1 },
+    { "x": 560, "y": 600, "type": "normal", "color": 2, "step": 2 },
+    { "x": 1040, "y": 600, "type": "normal", "color": 1, "step": 2 }
+  ],
+  "lines": []
+}

@@ -2,7 +2,7 @@
 // and the best stars/score saved on this device. Click a card (or arrows + Enter) to play it.
 import Phaser from 'phaser';
 import { W, H, AREA, FONT, NAME, TOUCH } from './rules.js';
-import { LEVELS, LEVEL_ERRORS, loadBest } from './levels.js';
+import { LEVELS, LEVEL_ERRORS, loadBest, hasWon, levelLabel } from './levels.js';
 import { colorOf } from './colors.js';
 import { beep, star } from './fx.js';
 import { KEY } from './scene.js';
@@ -20,6 +20,9 @@ export class LevelSelect extends Phaser.Scene {
     // the phone was turned (main.js reloads the page): go straight back to the level that was being played
     let back = null; try { back = sessionStorage.getItem('splatter.level'); sessionStorage.removeItem('splatter.level'); } catch { /* optional */ }
     if (back !== null && back !== '' && LEVELS[+back]) { this.scene.start('play', { level: +back }); return; }
+    // first run: the basics tutorial comes before the level list, until it has been won once
+    const first = LEVELS.findIndex(l => l.tutorial === 'basics');
+    if (first >= 0 && !hasWon(LEVELS[first].file)) { this.scene.start('play', { level: first }); return; }
     this.cameras.main.setScroll(0, 0);
     this.add.rectangle(0, 0, W, H, WALL).setOrigin(0).setScrollFactor(0);
     const st = { fontFamily: FONT, fontStyle: '800', color: '#2b2722' };
@@ -42,7 +45,7 @@ export class LevelSelect extends Phaser.Scene {
       const x = (W - inRow * CW - (inRow - 1) * GAP) / 2 + (i % COLS) * (CW + GAP), y = TOP + Math.floor(i / COLS) * (CH + GAP);
       const g = this.add.graphics();
       this.preview(g, lv, x, y);
-      this.add.text(x + 12, y + PH + 10, `LEVEL ${i + 1}`, { ...st, fontSize: TOUCH ? '26px' : '17px' });
+      this.add.text(x + 12, y + PH + 10, levelLabel(LEVELS, i), { ...st, fontSize: TOUCH ? '26px' : '17px' });
       const b = best[lv.file];
       const sg = this.add.graphics();
       const sy = y + PH + (TOUCH ? 62 : 46), sr = TOUCH ? 13 : 9;
@@ -103,5 +106,5 @@ export class LevelSelect extends Phaser.Scene {
     else if (c.y + CH + 20 > cam.scrollY + H) this.scrollTo(c.y + CH + 20 - H);
   }
   scrollTo(y) { this.cameras.main.scrollY = Phaser.Math.Clamp(y, 0, this.maxScroll); }
-  play(i) { beep(330, 0.12, 'square', 0.05); this.scene.start('play', { level: i, tutorial: true }); }
+  play(i) { beep(330, 0.12, 'square', 0.05); this.scene.start('play', { level: i }); }
 }

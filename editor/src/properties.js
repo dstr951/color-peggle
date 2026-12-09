@@ -56,6 +56,8 @@ function createField(field, access, { label = field.name, alwaysRequired = false
   if (isColor) {
     input = el('select', { id });
     swatch = el('span', { class: 'swatch' });
+  } else if (field.type === 'boolean') {
+    input = el('input', { id, type: 'checkbox' }); // unchecked = the property is left out
   } else if (field.type === 'number' || field.type === 'integer') {
     input = el('input', { id, type: 'number', step: field.type === 'integer' ? '1' : 'any' });
     if (field.minimum !== undefined) input.min = field.minimum;
@@ -69,7 +71,7 @@ function createField(field, access, { label = field.name, alwaysRequired = false
   }
 
   let include = null;
-  if (optional) {
+  if (optional && field.type !== 'boolean') {
     include = el('input', { type: 'checkbox', title: `Include ${field.name} (optional)` });
     include.addEventListener('change', () => (include.checked ? access.set(defaultValue(field)) : access.remove()));
   }
@@ -81,6 +83,7 @@ function createField(field, access, { label = field.name, alwaysRequired = false
   row.append(control);
 
   input.addEventListener('change', () => {
+    if (field.type === 'boolean') return input.checked || !access.remove ? access.set(input.checked) : access.remove();
     const value = parseValue(field, input.value);
     if (value === undefined) refresh(true);
     else access.set(value);
@@ -109,7 +112,8 @@ function createField(field, access, { label = field.name, alwaysRequired = false
       }
       swatch.style.background = present ? colorFor(value) : 'transparent';
     }
-    if (force || document.activeElement !== input) input.value = present ? String(value) : '';
+    if (field.type === 'boolean') input.checked = value === true;
+    else if (force || document.activeElement !== input) input.value = present ? String(value) : '';
   }
 
   return { row, refresh };

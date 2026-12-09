@@ -6,7 +6,7 @@ import { RULES } from './game-rules.js';
 import { syncR } from './game/rules.js';
 import { KEY } from './game/scene.js';
 
-const STORE = 'splatter.rules.v10'; // bump when the defaults change so old saved values do not hide them
+const STORE = 'splatter.rules.v11'; // bump when the defaults change so old saved values do not hide them
 const DEFAULTS = structuredClone(RULES);
 
 // slider ranges [min, max, step]; anything not listed gets 0 .. 2× its default

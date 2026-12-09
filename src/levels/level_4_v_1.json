@@ -1,0 +1,35 @@
+{
+  "$schema": "./level.schema.json",
+  "width": 1600,
+  "height": 900,
+  "max_colors": 4,
+  "mid_flight_color": true,
+  "pegs": [
+    { "x": 500, "y": 300, "type": "normal", "color": 1 },
+    { "x": 600, "y": 340, "type": "normal", "color": 2 },
+    { "x": 700, "y": 300, "type": "normal", "color": 3 },
+    { "x": 800, "y": 340, "type": "normal", "color": 4 },
+    { "x": 900, "y": 300, "type": "normal", "color": 1 },
+    { "x": 1000, "y": 340, "type": "normal", "color": 2 },
+    { "x": 1100, "y": 300, "type": "normal", "color": 3 },
+    { "x": 260, "y": 430, "type": "normal", "color": 2 },
+    { "x": 350, "y": 490, "type": "normal", "color": 2 },
+    { "x": 260, "y": 560, "type": "normal", "color": 2 },
+    { "x": 1340, "y": 430, "type": "normal", "color": 1 },
+    { "x": 1250, "y": 490, "type": "normal", "color": 1 },
+    { "x": 1340, "y": 560, "type": "normal", "color": 1 },
+    { "x": 650, "y": 520, "type": "normal", "color": 4 },
+    { "x": 750, "y": 520, "type": "normal", "color": 4 },
+    { "x": 850, "y": 520, "type": "normal", "color": 3 },
+    { "x": 950, "y": 520, "type": "normal", "color": 3 },
+    { "x": 800, "y": 650, "type": "bonus", "color": 0 },
+    { "x": 560, "y": 740, "type": "normal", "color": 3 },
+    { "x": 680, "y": 780, "type": "normal", "color": 3 },
+    { "x": 920, "y": 780, "type": "normal", "color": 4 },
+    { "x": 1040, "y": 740, "type": "normal", "color": 4 }
+  ],
+  "lines": [
+    { "x1": 60, "y1": 640, "x2": 460, "y2": 860, "cx": 160, "cy": 840 },
+    { "x1": 1540, "y1": 640, "x2": 1140, "y2": 860, "cx": 1440, "cy": 840 }
+  ]
+}

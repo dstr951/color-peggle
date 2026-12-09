@@ -7,13 +7,14 @@ import { RULES, pegRule, MAX_PAINT } from '../game-rules.js';
 const files = import.meta.glob(['../levels/*.json', '!../levels/level.schema.json'], { eager: true, import: 'default' });
 import { checkLevelRules } from '../levels/level-rules.js';
 import { toSegments } from '../levels/curve.js';
+import { LESSONS } from './lesson.js';
 
 const CURVE_TOLERANCE = 0.75; // px: how far the straight pieces of a curved wall may stray from the true curve
 
 // Same checks as scripts/validate-levels.js: the shape from level.schema.json (written out here, because the
 // schema library compiles code at runtime, which the browser page may forbid), then Daniel's shared rule checks.
 const num = v => typeof v === 'number' && Number.isFinite(v);
-const KEYS = { top: ['$schema', 'width', 'height', 'max_colors', 'pegs', 'lines'], peg: ['x', 'y', 'type', 'color'], line: ['x1', 'y1', 'x2', 'y2', 'cx', 'cy', 'type'] };
+const KEYS = { top: ['$schema', 'width', 'height', 'max_colors', 'mid_flight_color', 'tutorial', 'pegs', 'lines'], peg: ['x', 'y', 'type', 'color', 'step'], line: ['x1', 'y1', 'x2', 'y2', 'cx', 'cy', 'type'] };
 const extra = (o, keys, path, err) => Object.keys(o).forEach(k => { if (!keys.includes(k)) err.push(`${path} must NOT have additional properties '${k}'`); });
 
 export function validate(lv) {
@@ -24,6 +25,8 @@ export function validate(lv) {
   if (!(num(lv.height) && lv.height > 0)) err.push('height must be a number > 0');
   if (!(Number.isInteger(lv.max_colors) && lv.max_colors >= 0)) err.push('max_colors must be an integer >= 0');
   else if (lv.max_colors > MAX_PAINT) err.push(`max_colors ${lv.max_colors} has no bucket asset (highest colour in RULES.paints is ${MAX_PAINT})`);
+  if (lv.mid_flight_color !== undefined && typeof lv.mid_flight_color !== 'boolean') err.push('mid_flight_color must be boolean');
+  if (lv.tutorial !== undefined && !Object.hasOwn(LESSONS, lv.tutorial)) err.push(`tutorial must be one of ${Object.keys(LESSONS).join(', ')}`);
   if (!Array.isArray(lv.pegs)) err.push('pegs must be array');
   if (!Array.isArray(lv.lines)) err.push('lines must be array');
   if (err.length) return err;
@@ -33,6 +36,7 @@ export function validate(lv) {
     if (!num(p.x) || !num(p.y)) err.push(`pegs[${i}] needs numeric x and y`);
     if (typeof p.type !== 'string' || !p.type) err.push(`pegs[${i}].type must be a non-empty string`);
     if (!Number.isInteger(p.color) || p.color < 0) err.push(`pegs[${i}].color must be an integer >= 0`);
+    if (p.step !== undefined && !(Number.isInteger(p.step) && p.step >= 1)) err.push(`pegs[${i}].step must be an integer >= 1`);
   });
   lv.lines.forEach((l, i) => {
     if (!l || typeof l !== 'object') return err.push(`lines[${i}] must be object`);
@@ -57,12 +61,17 @@ for (const path of Object.keys(files).sort()) {
   const ox = AREA.x + (AREA.w - lv.width * s) / 2, oy = PORTRAIT ? AREA.y + 20 : AREA.y + (AREA.h - lv.height * s) / 2;
   LEVELS.push({
     file, name: title(file), colors: lv.max_colors, bottom: oy + lv.height * s,
-    pegs: lv.pegs.map(p => ({ x: ox + p.x * s, y: oy + p.y * s, type: p.type, color: p.color })),
+    midFlight: !!lv.mid_flight_color, tutorial: lv.tutorial ?? null,
+    pegs: lv.pegs.map(p => ({ x: ox + p.x * s, y: oy + p.y * s, type: p.type, color: p.color, step: p.step ?? 1 })),
     // a curved line becomes a chain of short straight walls, so drawing and collision treat every wall alike
     lines: lv.lines.flatMap(l => toSegments({ x1: ox + l.x1 * s, y1: oy + l.y1 * s, x2: ox + l.x2 * s, y2: oy + l.y2 * s,
       cx: l.cx === undefined ? undefined : ox + l.cx * s, cy: l.cy === undefined ? undefined : oy + l.cy * s, type: l.type }, CURVE_TOLERANCE)),
   });
 }
+
+// "TUTORIAL", or "LEVEL n" counting only the other levels
+export const levelCount = levels => levels.filter(l => !l.tutorial).length;
+export const levelLabel = (levels, i) => (levels[i].tutorial ? 'TUTORIAL' : `LEVEL ${levelCount(levels.slice(0, i + 1))}`);
 
 // Fresh runtime copy for one play of a level
 // A dead bucket (RULES.neutral.deadBuckets): neutral colour and a type that is not must-clear and gives no
@@ -80,7 +89,10 @@ export const playOf = lv => ({ ...lv, pegs: lv.pegs.map(p => ({ ...p, gone: fals
 // Best result per level file, kept in localStorage: { [file]: { stars, score } }
 const STORE = 'color-peggle.best';
 export const loadBest = () => { try { return JSON.parse(localStorage.getItem(STORE)) || {}; } catch { return {}; } };
+const wonNow = new Set(); // also remembered here, for a browser that does not let us save
+export const hasWon = file => wonNow.has(file) || !!loadBest()[file];
 export function saveBest(file, stars, score) {
+  wonNow.add(file);
   const all = loadBest(), old = all[file] || { stars: 0, score: 0 };
   all[file] = { stars: Math.max(old.stars, stars), score: Math.max(old.score, score) };
   try { localStorage.setItem(STORE, JSON.stringify(all)); } catch { /* storage is optional */ }

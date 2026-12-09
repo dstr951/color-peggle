@@ -30,6 +30,8 @@ To build levels visually, use the level editor: `npm run editor`, then Export th
 | `width` | yes | number > 0 | Width of the level's coordinate space, in level units. |
 | `height` | yes | number > 0 | Height of the level's coordinate space, in level units. |
 | `max_colors` | yes | integer ≥ 0 | Number of colors the level uses. See [Colors](#colors). |
+| `mid_flight_color` | no | boolean | `true`: the player may change the ball's colour while it flies. Left out = only before the shot. |
+| `tutorial` | no | `"basics"` or `"midflight"` | Makes it a tutorial level: it plays the steps of that name in `src/game/lesson.js`, each waiting until the player does what it asks. Balls never run out, and it is shown as TUTORIAL instead of a level number. The `basics` one opens on the first run, until won once. |
 | `pegs` | yes | array | Pegs: points the ball collides with. May be empty. |
 | `lines` | yes | array | Lines: walls that block the ball, straight or curved. May be empty. |
 
@@ -48,6 +50,7 @@ No other fields are allowed, at the top level or on pegs and lines, so a typo li
 | `x`, `y` | yes | number | Center of the peg. |
 | `type` | yes | non-empty string | Kind of peg, e.g. `normal`, `target`, `bonus`, `changer` (breaking it changes the ball to its colour). The game defines the full list of types. |
 | `color` | yes | integer | Color ID. See [Colors](#colors). |
+| `step` | no | integer ≥ 1 | Tutorial levels only: the step at which the peg appears. Left out = 1. The last step shows every peg. |
 
 A peg is a point. The level doesn't set its size: the game draws it and decides its radius.
 
