@@ -9,16 +9,16 @@
 export const RULES = {
   // ---- 1. Physics ----------------------------------------------------------------------------------
   physics: {
-    gravity: 900,          // px/s² pulling the ball down
+    gravity: 200,          // px/s² pulling the ball down
     // charged shot: hold the mouse / finger / Enter; the longer you hold, the harder the shot
-    launchMin: 360,        // launch speed of a quick tap, px/s
-    launchMax: 1100,       // launch speed of a full charge, px/s
+    launchMin: 100,        // launch speed of a quick tap, px/s
+    launchMax: 500,       // launch speed of a full charge, px/s
     chargeTime: 1.1,       // seconds of holding for a full charge
-    maxSpeed: 1150,        // speed cap, px/s (keeps the ball from passing through pegs)
+    maxSpeed: 400,        // speed cap, px/s (keeps the ball from passing through pegs)
     ballRadius: 10,        // px
     pegRadius: 13,         // px; the level only gives peg centres
     wallThickness: 6,      // px; level lines
-    pegBounce: 0.75,       // bounce off a peg: 1 = perfect, 0 = stops dead
+    pegBounce: 0.5,       // bounce off a peg: 1 = perfect, 0 = stops dead
     wallBounce: 0.8,       // bounce off level lines
     edgeBounce: 0.9,       // bounce off the screen sides and the ceiling
   },
@@ -31,10 +31,10 @@ export const RULES = {
     differentColor: 'pull',  // what a peg of another colour does:      'push' | 'pull' | 'none'
     differenceMatters: true, // true: the more different the two colours, the stronger the force
     leastDifferent: 0.45,    //   force factor for the most similar pair (the most different pair = 1)
-    range: 170,              // px; pegs further away do nothing
+    range: 140,              // px; pegs further away do nothing
     strength: 6e6,           // overall strength; falls off with distance²
-    softening: 400,          // keeps the force finite very close to a peg
-    maxPull: 2400,           // strongest possible pull, px/s²
+    softening: 220,          // keeps the force finite very close to a peg
+    maxPull: 3600,           // strongest possible pull, px/s²
     maxPush: 700,            // strongest possible push, px/s²; keep below gravity or the ball can hover
   },
 
@@ -99,18 +99,18 @@ export const RULES = {
   // (also on the settings panel beside the game; the panel's "copy" button gives this file back with your values)
   features: {
     cannon: true,            // show the pixel cannon. off: no cannon, only the ball and the aim dots
-    colorChangeAfterHit: true, // the ball changes colour when it breaks a coloured bucket (how: ball.afterHit)
+    colorChangeAfterHit: false, // the ball changes colour when it breaks a coloured bucket (how: ball.afterHit)
     colorChangeInFlight: true, // change the ball colour after it is shot (ball.colorChangesPerShot times)
     chargedShot: true,       // hold to charge, let go to shoot. off: a click shoots at once, at the middle speed
-    movingCannon: true,      // the cannon slides along the top. off: it stays in the middle
+    movingCannon: false,      // the cannon slides along the top. off: it stays in the middle
     slowmoLastTarget: true,  // slow motion when the ball nears the last target
-    explosions: false,       // shockwave + paint particles when a bucket breaks (off: only Daniel's splash)
+    explosions: true,       // shockwave + paint particles when a bucket breaks (off: only Daniel's splash)
     paintOnWall: true,       // paint splashes stay on the wall
     paintTrail: true,        // the flying ball paints a line of its colour on the wall, all the way, and it stays
-    ballTrail: false,        // a short fading ribbon behind the ball (does not stay)
+    ballTrail: true,        // a short fading ribbon behind the ball (does not stay)
     pollock: false,          // Jackson Pollock style: a broken bucket flings long thin skeins of paint (off: Daniel's splash)
     pollockCanvas: false,    // with pollock: the wall starts with a faint drip painting
-    forceLines: false,        // pulling buckets show a line to the ball, pushing ones a ripple
+    forceLines: true,        // pulling buckets show a line to the ball, pushing ones a ripple
     scorePopups: true,       // floating "+points" numbers
     screenShake: true,       // the screen shakes on shots and big hits
     sound: true,             // beeps
@@ -122,7 +122,7 @@ export const RULES = {
     lastTargetSlowmo: 0.3,   // time speed when the ball nears the last mustClear peg (1 = off)
     slowmoRadius: 130,       // px
     pegSprite: 34,           // drawn size of each paint bucket, px
-    particles: 4,            // amount of paint particles in explosions and spatter in Daniel's splash (1 = few, 4 = lots)
+    particles: 1.5,            // amount of paint particles in explosions and spatter in Daniel's splash (1 = few, 4 = lots)
     paintOnWall: 1,          // how strong the paint left on the wall shows (0 = none, 1 = full); low keeps the board readable
     pixelSize: 3,            // block size of the pixel look, px (2 = fine, 6 = chunky)
     outlineBlack: 1,         // outline around the ball and the buckets: width of the black line next to the picture, px
