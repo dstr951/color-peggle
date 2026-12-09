@@ -10,7 +10,10 @@ export const RULES = {
   // ---- 1. Physics ----------------------------------------------------------------------------------
   physics: {
     gravity: 900,          // px/s² pulling the ball down
-    launchSpeed: 700,      // speed the ball leaves the cannon, px/s
+    // charged shot: hold the mouse / finger / Enter; the longer you hold, the harder the shot
+    launchMin: 360,        // launch speed of a quick tap, px/s
+    launchMax: 1100,       // launch speed of a full charge, px/s
+    chargeTime: 1.1,       // seconds of holding for a full charge
     maxSpeed: 1150,        // speed cap, px/s (keeps the ball from passing through pegs)
     ballRadius: 10,        // px
     pegRadius: 13,         // px; the level only gives peg centres
@@ -59,7 +62,10 @@ export const RULES = {
 
   // ---- 5. Neutral pegs (colour 0) ------------------------------------------------------------------
   neutral: {
-    pointsMultiplier: 0.5,   // neutral pegs give this share of their type's points (0 = worth nothing)
+    deadBuckets: true,       // true: a neutral peg that is not must-clear and gives no balls (e.g. "normal") is an
+                             //   empty bucket. It never breaks, gives no points, no force, does not change the
+                             //   ball, and does not count for stars: it only bounces.
+    pointsMultiplier: 0.5,   // the neutral pegs that do break (neutral targets / bonus) give this share of points
     countsForStars: true,    // false = neutral pegs are left out of the stars share
   },
 
@@ -92,6 +98,7 @@ export const RULES = {
     lastTargetSlowmo: 0.3,   // time speed when the ball nears the last mustClear peg (1 = off)
     slowmoRadius: 130,       // px
     pegSprite: 34,           // drawn size of each paint bucket, px
+    particles: 4,            // amount of paint particles in explosions (1 = few, 4 = lots)
   },
 };
 
