@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { W, H, TOUCH, PORTRAIT } from './game/rules.js';
+import { R, W, H, TOUCH, PORTRAIT, screenWidth } from './game/rules.js';
 import { Play, KEY } from './game/scene.js';
 import { Tutorial } from './game/tutorial.js';
 import { LevelSelect } from './game/select.js';
@@ -38,8 +38,18 @@ const start = () => new Phaser.Game({
 let game = null;
 const boot = () => { game = start(); };
 Promise.race([document.fonts.load('800 20px Rubik'), new Promise(r => setTimeout(r, 1500))]).then(boot, boot);
-// the panel opening/closing, rotating the phone or full screen change the game's space: fit it again
-const refit = () => setTimeout(() => game?.scale.refresh(), 60);
+// the panel opening/closing, rotating the phone or full screen change the game's space: fit it again. A new width
+// (computers) needs the scene started again, so a level that is being played keeps its width until it is restarted.
+let refitTimer = 0;
+const refit = () => { clearTimeout(refitTimer); refitTimer = setTimeout(() => {
+  if (!game) return;
+  if (screenWidth() !== W) {
+    const menu = game.scene.getScene('select'), play = KEY.scene;
+    if (menu?.scene.isActive()) menu.scene.restart({ level: menu.sel });
+    else if (play && !KEY.tutorial && play.state === 'aim' && play.balls === R.balls) play.goto(play.li);   // no shot yet: nothing to lose
+  }
+  game.scale.refresh();
+}, 60); };
 addEventListener('orientationchange', refit); addEventListener('resize', refit);
 document.addEventListener('fullscreenchange', refit);
 document.getElementById('panel-toggle').addEventListener('click', refit);

@@ -2,7 +2,7 @@
 // and the best stars/score saved on this device. Click a card (or arrows + Enter) to play it.
 import Phaser from 'phaser';
 import { R, W, H, AREA, FONT, NAME, TOUCH } from './rules.js';
-import { LEVELS, LEVEL_ERRORS, loadBest } from './levels.js';
+import { LEVELS, LEVEL_ERRORS, loadBest, fitScreen } from './levels.js';
 import { colorOf, wallColor } from './colors.js';
 import { beep, star } from './fx.js';
 import { KEY } from './scene.js';
@@ -13,7 +13,7 @@ const COLS = TOUCH ? 2 : 3, CW = TOUCH ? 440 : 290, PH = Math.round(CW * AREA.h 
 
 export class LevelSelect extends Phaser.Scene {
   constructor() { super('select'); }
-  init(data) { this.sel = Phaser.Math.Clamp(data?.level ?? 0, 0, Math.max(0, LEVELS.length - 1)); }
+  init(data) { fitScreen(this); this.sel = Phaser.Math.Clamp(data?.level ?? 0, 0, Math.max(0, LEVELS.length - 1)); }
 
   create() {
     KEY.scene = null; // the play scene's keys are off here
