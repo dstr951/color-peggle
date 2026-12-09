@@ -1,7 +1,7 @@
 // Loads every level in src/levels/ (format: docs/level-format.md, owned by the level designer),
 // checks it the same way scripts/validate-levels.js does, and scales it into the play area.
 // A broken file is skipped with its problems listed, never a crash.
-import { AREA, PORTRAIT } from './rules.js';
+import { AREA, PORTRAIT, H, W, fitWidth } from './rules.js';
 import { RULES, pegRule, MAX_PAINT } from '../game-rules.js';
 
 const files = import.meta.glob(['../levels/*.json', '!../levels/level.schema.json'], { eager: true, import: 'default' });
@@ -71,6 +71,18 @@ for (const path of Object.keys(files).sort((a, b) => a.localeCompare(b, 'en', { 
     lines: lv.lines.flatMap(l => toSegments({ x1: ox + l.x1 * s, y1: oy + l.y1 * s, x2: ox + l.x2 * s, y2: oy + l.y2 * s,
       cx: l.cx === undefined ? undefined : ox + l.cx * s, cy: l.cy === undefined ? undefined : oy + l.cy * s, type: l.type }, CURVE_TOLERANCE)),
   });
+}
+
+// Called when a scene starts: widen (or narrow) the board to the window and keep every level in its middle
+export function fitScreen(scene) {
+  const old = W;
+  if (!fitWidth()) return;
+  const dx = (W - old) / 2;
+  for (const lv of LEVELS) {
+    for (const o of [...lv.pegs, ...lv.dots]) o.x += dx;
+    for (const L of lv.lines) { L.x1 += dx; L.x2 += dx; }
+  }
+  scene.scale.setGameSize(W, H);
 }
 
 // Fresh runtime copy for one play of a level

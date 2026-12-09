@@ -5,7 +5,7 @@ import frameUrl from '../../assets/9panel-ui.png';
 import { R, W, H, HUD_H, LX, LY, BY, FONT, NAME, TOUCH, FIELD, PORTRAIT, UI_H, colorButtons } from './rules.js';
 import { step, pegForce, gravityFactor } from './physics.js';
 import { colorOf, paintOf, wallColor, css, HUES } from './colors.js';
-import { LEVELS, LEVEL_ERRORS, playOf, saveBest, starScores, starsFor } from './levels.js';
+import { LEVELS, LEVEL_ERRORS, playOf, saveBest, starScores, starsFor, fitScreen } from './levels.js';
 import { beep, star, disc, dot, snapTo } from './fx.js';
 import { RULES, pegRule, paintRule } from '../game-rules.js';
 import { makeLauncher } from './launcher.js';
@@ -26,7 +26,7 @@ const colorName = id => (paintRule(id).asset.match(/bucket_(\w+?)_/)?.[1] ?? '')
 const RETURN_S = 0.65;   // seconds the caught ball takes to ride back up to the cannon
 // rows inside the frame (24px border + 12px padding): A title, score, balls · B info lines · C colour picker, ◀ LEVELS
 const ROW = TOUCH ? { a: 36, b: 86, c: 114 } : { a: 36, b: 78, c: 100 };
-const IN = 40, RX = W - 50;   // stats bar content: left margin (inside the frame), right edge (the ⚙ and full screen buttons sit over the frame's right end)
+const IN = 40;   // stats bar content: left margin (inside the frame)
 // The board is a wall (#ddd6cd); a paint bucket at the top throws the paint ball at it.
 const WALL = 0xddd6cd, INK = 0x2b2722, WHITE = 0xffffff, GOLD = 0xffb703;
 const lerpColor = (a, b, t) => {
@@ -67,7 +67,7 @@ export class Play extends Phaser.Scene {
     if (ol.texture.key !== name) ol.setTexture(name);
     ol.setVisible(true).setPosition(spr.x, spr.y).setScale(spr.scaleX / base);
   }
-  init(data) { this.li = Phaser.Math.Clamp(data?.level ?? 0, 0, Math.max(0, LEVELS.length - 1)); this.showTutorial = !!data?.tutorial; }
+  init(data) { fitScreen(this); this.li = Phaser.Math.Clamp(data?.level ?? 0, 0, Math.max(0, LEVELS.length - 1)); this.showTutorial = !!data?.tutorial; }
 
   create() {
     KEY.scene = this;
@@ -125,10 +125,11 @@ export class Play extends Phaser.Scene {
     this.fg = this.add.graphics();                // particles over the ball
 
     const st = { fontFamily: FONT, fontSize: '22px', fontStyle: '800', color: '#2b2722' };
+    const RX = W - 50;   // stats bar content: right edge
     // wooden frame round the stats bar (assets/9panel-ui.png: 192px, 12px border, drawn 2x, pixels kept sharp)
     this.textures.get('hud_frame').setFilter(Phaser.Textures.FilterMode.NEAREST);
     this.add.nineslice(0, 0, 'hud_frame', undefined, W / 2, HUD_H / 2, 12, 12, 12, 12).setOrigin(0).setScale(2).setDepth(-1);   // under everything: the ball dots are drawn by this.g, made earlier
-    this.tScore = this.add.text(RX, ROW.a, '0', { ...st, fontSize: TOUCH ? '40px' : '30px' }).setOrigin(1, 0);
+    this.tScore = this.add.text(TOUCH ? RX : W - 130, ROW.a, '0', { ...st, fontSize: TOUCH ? '40px' : '30px' }).setOrigin(1, 0);
     this.tSub = this.add.text(IN, ROW.b, '', { ...st, fontSize: TOUCH ? '24px' : '14px', fontStyle: TOUCH ? '800' : '500', color: '#6b6259' });
     if (PORTRAIT) { // phone upright: score and info large, in the free space between the catcher and the colour buttons
       const top = this.by + 60, bot = H - UI_H - 20, mid = Math.max(top + 70, (top + bot) / 2);
@@ -473,16 +474,17 @@ export class Play extends Phaser.Scene {
     beep(win ? 523 : 160, 0.4, 'triangle', 0.12);
   }
 
-  // the wall as the player painted it (no pegs, cannon or HUD), downloaded as a PNG
+  // the wall as the player painted it (no pegs, cannon or HUD), downloaded as a square PNG
   savePicture() {
     this.flushPaint();
     const file = `color-peggle-${this.lv.file.split('/').pop().replace(/\.json$/, '')}-${Date.now()}.png`;
     // bottom to top, as on screen: the dried big splashes, then the lines
     this.splashes.dried.snapshot(splashes => this.paintRT.snapshot(paint => {
       if (!splashes || !paint) return console.warn('Save picture: could not read the paint');
-      const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+      const side = Math.max(W, H), cv = document.createElement('canvas'); cv.width = cv.height = side;
       const x = cv.getContext('2d');
-      x.fillStyle = css(WALL); x.fillRect(0, 0, W, H);
+      x.fillStyle = css(WALL); x.fillRect(0, 0, side, side);
+      x.translate(Math.round((side - W) / 2), Math.round((side - H) / 2));   // empty wall split evenly: above and below, or left and right
       x.globalAlpha = this.splashes.dried.alpha; x.drawImage(splashes, 0, 0);
       x.globalAlpha = R.paintOnWall; x.drawImage(paint, 0, 0);
       cv.toBlob(blob => {
