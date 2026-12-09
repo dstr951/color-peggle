@@ -130,7 +130,7 @@ export const RULES = {
     chargedShot: true,       // hold to charge, let go to shoot. off: a click shoots at once, at the middle speed
     movingCannon: false,      // the cannon slides along the top. off: it stays in the middle
     slowmoLastTarget: true,  // slow motion when the ball nears the last target
-    explosions: true,        // shockwave + paint particles when a bucket breaks (off: only Daniel's splash)
+    explosions: false,       // shockwave + paint particles when a bucket breaks (off: only Daniel's splash)
     confetti: false,         // colourful look: hits throw mixed paint colours, white, gold and confetti; sparkle trail;
                              //   a bigger burst from the cannon the harder the shot; fireworks on a win (off: one-colour drops)
     paintOnWall: true,       // paint splashes stay on the wall
