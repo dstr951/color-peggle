@@ -125,6 +125,13 @@ export function buildPanel() {
     setTimeout(() => { btn.textContent = 'Copy rules'; }, 1800);
   };
   document.getElementById('panel-toggle').onclick = () => document.body.classList.toggle('no-panel');
-  // keys typed in the panel must not drive the game
-  panel.addEventListener('keydown', e => e.stopPropagation());
+  // The keyboard always plays the game, never the panel: the panel lets go of the focus after every click, and a key
+  // pressed while one of its controls still has the focus does nothing there (no slider move, no switch flip, no
+  // button press) and goes on to the game. Only the "copy rules" text box keeps its keys.
+  const mine = el => el && el !== document.body && el.tagName !== 'TEXTAREA' && (panel.contains(el) || el.id === 'panel-toggle');
+  const letGo = () => { if (mine(document.activeElement)) document.activeElement.blur(); };
+  for (const ev of ['pointerup', 'change', 'click']) document.addEventListener(ev, () => setTimeout(letGo, 0));
+  for (const ev of ['keydown', 'keyup', 'keypress']) window.addEventListener(ev, e => {
+    if (mine(e.target)) { e.preventDefault(); letGo(); }
+  }, true);
 }
