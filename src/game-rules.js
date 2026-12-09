@@ -131,7 +131,7 @@ export const RULES = {
                              //   a bigger burst from the cannon the harder the shot; fireworks on a win (off: one-colour drops)
     paintOnWall: true,       // paint splashes stay on the wall
     paintTrail: true,        // the flying ball paints a line of its colour on the wall, all the way, and it stays
-    ballTrail: true,        // a short fading ribbon behind the ball (does not stay)
+    ballTrail: false,        // a short fading ribbon behind the ball (does not stay)
     pollock: false,          // Jackson Pollock style: a broken bucket flings long thin skeins of paint (off: Daniel's splash)
     pollockCanvas: false,    // with pollock: the wall starts with a faint drip painting
     forceLines: true,        // pulling buckets show a line to the ball, pushing ones a ripple
