@@ -348,8 +348,8 @@ export class Play extends Phaser.Scene {
       const hh = 1 / 240;
       while (this.acc >= hh && this.state === 'fly') { this.acc -= hh; this.physics(hh); }
       if (this.ball) {
-        if (RULES.features.pollock && RULES.features.ballDrips && RULES.features.paintOnWall) this.drip(this.ball);
-        if (RULES.features.ballTrail) { this.trail.push({ x: this.ball.x, y: this.ball.y, c: this.ball.color }); if (this.trail.length > 14) this.trail.shift(); } else this.trail = [];
+        if (RULES.features.ballDrips && RULES.features.paintOnWall) this.drip(this.ball);
+        if (RULES.features.ballTrail) { this.trail.push({ x: this.ball.x, y: this.ball.y, c: this.ball.color }); while (this.trail.length > RULES.feel.trailLength) this.trail.shift(); } else this.trail = [];
       }
     }
     const dt = delta / 1000 * scale;
@@ -437,7 +437,13 @@ export class Play extends Phaser.Scene {
     if (this.state === 'fly' && RULES.features.colorChangeInFlight) for (let i = 0; i < this.flips; i++) g.fillStyle(INK, 0.7).fillRect(32 + i * 9, 102, 5, 5); // changes left
     // ball and trail
     if (b) {
-      this.trail.forEach((q, i) => { const k = i / this.trail.length; disc(g, q.x, q.y, R.ballR * (0.35 + 0.5 * k), colorOf(q.c), k * 0.35, R.px); });
+      // trail: a tapered ribbon in the ball's colour (each piece keeps the colour the ball had there), fading out behind
+      const tr = [...this.trail, { x: b.x, y: b.y, c: b.color }];
+      for (let i = 1; i < tr.length; i++) {
+        const k = i / (tr.length - 1), col = colorOf(tr[i].c), w = R.ballR * 2 * (0.15 + 0.75 * k);
+        if (R.px) disc(g, tr[i].x, tr[i].y, w / 2, col, 0.6 * k, R.px);
+        else { g.lineStyle(w, col, 0.6 * k).lineBetween(tr[i - 1].x, tr[i - 1].y, tr[i].x, tr[i].y); g.fillStyle(col, 0.6 * k).fillCircle(tr[i].x, tr[i].y, w / 2); }
+      }
       const bcol = colorOf(b.color);
       this.setArt(this.ballSpr, 'ball', b.color).setVisible(true).setPosition(snapTo(b.x, R.px), snapTo(b.y, R.px)).setScale(R.ballR * 2.3 / 64);
     } else this.ballSpr.setVisible(false);

@@ -106,10 +106,10 @@ export const RULES = {
     slowmoLastTarget: true,  // slow motion when the ball nears the last target
     explosions: true,        // shockwave + paint particles when a bucket breaks
     paintOnWall: true,       // paint splashes stay on the wall
-    pollock: true,           // Jackson Pollock style: a broken bucket flings long thin skeins of paint across the wall
-    ballDrips: true,         //   and the flying ball drips a thin wobbly line of its paint (Pollock's dripping)
-    pollockCanvas: true,     //   the wall starts with a faint drip painting in the level's colours
-    ballTrail: true,         // a soft trail behind the ball
+    ballTrail: true,         // a trail behind the flying ball, in its colour
+    pollock: false,          // Jackson Pollock style: a broken bucket flings long thin skeins of paint (off: Daniel's splash)
+    ballDrips: false,        // the flying ball drips a thin line of its paint that stays on the wall
+    pollockCanvas: false,    // with pollock: the wall starts with a faint drip painting
     forceLines: true,        // pulling buckets show a line to the ball, pushing ones a ripple
     scorePopups: true,       // floating "+points" numbers
     screenShake: true,       // the screen shakes on shots and big hits
@@ -123,8 +123,9 @@ export const RULES = {
     slowmoRadius: 130,       // px
     pegSprite: 34,           // drawn size of each paint bucket, px
     particles: 1.5,          // amount of paint particles in explosions (1 = few, 4 = lots)
-    paintOnWall: 0.8,        // how strong the paint left on the wall shows (0 = none, 1 = full); low keeps the board readable
+    paintOnWall: 1,          // how strong the paint left on the wall shows (0 = none, 1 = full); low keeps the board readable
     pixelSize: 3,            // block size of the pixel look, px (2 = fine, 6 = chunky)
+    trailLength: 22,         // ball trail: how many recent positions it shows (longer = longer trail)
     skeins: 4,               // Pollock: lines of paint flung from each broken bucket
     skeinLength: 160,        // Pollock: average length of a flung line, px
     dripAmount: 0.6,         // Pollock: how much the flying ball drips (0 = none, 1 = a continuous line)
