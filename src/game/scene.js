@@ -3,13 +3,16 @@
 import Phaser from 'phaser';
 import { R, W, H, LX, LY, BY, FONT, NAME } from './rules.js';
 import { step, pegForce } from './physics.js';
-import { colorOf, css, HUES, SPRITE } from './colors.js';
+import { colorOf, paintOf, css, HUES } from './colors.js';
 import { LEVELS, LEVEL_ERRORS, playOf, saveBest } from './levels.js';
 import { beep, star, disc, dot, snapTo } from './fx.js';
-import { RULES, pegRule } from '../game-rules.js';
+import { RULES, pegRule, paintRule } from '../game-rules.js';
 import { makeLauncher } from './launcher.js';
-// Gura's art: assets/bucket_<colour>_0001.png and assets/ball_<colour>_0001.png (red, blue, yellow, green, blank)
-const ART = import.meta.glob('../../assets/*_0001.png', { eager: true, import: 'default' });
+// Gura's art: assets/bucket_<colour>_0001.png and assets/ball_<colour>_0001.png.
+// Which picture a colour ID gets: RULES.paints in src/game-rules.js (the ball uses the ball_ picture of the same colour).
+const ART = Object.fromEntries(Object.entries(
+  import.meta.glob('../../assets/*_0001.png', { eager: true, query: '?url', import: 'default' }),
+).map(([path, url]) => [path.split('/').pop(), url]));
 
 export const KEY = { scene: null };
 // The board is a wall (#ddd6cd); a paint bucket at the top throws the paint ball at it.
@@ -23,13 +26,12 @@ const lighten = (c, t) => lerpColor(c, WHITE, t);
 export class Play extends Phaser.Scene {
   constructor() { super('play'); }
   preload() {
-    for (const [path, url] of Object.entries(ART)) {
-      const m = path.match(/(ball|bucket)_(\w+)_0001\.png$/); if (m) this.load.image(`${m[1]}_${m[2]}`, url);
-    }
+    for (const [file, url] of Object.entries(ART)) this.load.image(file.replace('_0001.png', ''), url);
+    for (const [id, { asset }] of Object.entries(RULES.paints)) if (!ART[asset]) console.warn(`RULES.paints[${id}]: assets/${asset} not found`);
   }
-  // texture + tint for a ball or bucket of colour id: Gura's own sprite for ids 0-4, the blank one tinted above that
-  art(kind, id) { return id < SPRITE.length ? [`${kind}_${SPRITE[id]}`, 0xffffff] : [`${kind}_blank`, colorOf(id)]; }
-  setArt(img, kind, id) { const [k, t] = this.art(kind, id); if (img.texture.key !== k) img.setTexture(k); img.setTint(t); return img; }
+  // texture of a ball or bucket of colour id, from RULES.paints (blank when the picture is missing)
+  art(kind, id) { const k = paintRule(id).asset.replace(/^bucket/, kind).replace('_0001.png', ''); return this.textures.exists(k) ? k : `${kind}_blank`; }
+  setArt(img, kind, id) { const k = this.art(kind, id); if (img.texture.key !== k) img.setTexture(k); img.clearTint(); return img; }
   init(data) { this.li = Phaser.Math.Clamp(data?.level ?? 0, 0, Math.max(0, LEVELS.length - 1)); }
 
   create() {
@@ -209,7 +211,7 @@ export class Play extends Phaser.Scene {
   }
 
   splash(x, y, c, vx = 0, vy = 0) { // paint thrown on the wall
-    if (!RULES.features.paintOnWall) return;
+    if (!RULES.features.paintOnWall || c == null) return; // a bucket without paint (RULES.paints color: null) throws nothing
     this.paintDirty = true;
     // the splash lands past the peg along the ball's direction at impact, further the faster it hit (Daniel)
     const sp = Math.hypot(vx, vy);
@@ -254,7 +256,7 @@ export class Play extends Phaser.Scene {
     if (p.hp > 1) { // a tough peg: this hit only cracks it
       if (this.t - p.cool < 150) return; // one touch = one hit
       p.cool = this.t; p.hp--; p.cracks = (p.cracks || 0) + 1;
-      this.burst(p.x, p.y, col, 4, 180); this.splash(p.x, p.y, col, vx, vy);
+      this.burst(p.x, p.y, col, 4, 180); this.splash(p.x, p.y, paintOf(p.color), vx, vy);
       beep(200, 0.08, 'square', 0.06); this.shake(50, 0.002);
       return;
     }
@@ -270,7 +272,7 @@ export class Play extends Phaser.Scene {
     const big = rule.mustClear || rule.extraBalls > 0 || rule.hits > 1 || mult > 1;
     if (RULES.features.explosions) this.rings.push({ x: p.x, y: p.y, c: col, t: 0, big });
     this.burst(p.x, p.y, col, big ? 10 : 6, big ? 320 : 240);
-    this.splash(p.x, p.y, col, vx, vy);
+    this.splash(p.x, p.y, paintOf(p.color), vx, vy);
     beep(262 * 2 ** (Math.min(this.hits, 24) / 12), 0.12, 'triangle', 0.1);
     if (rule.extraBalls > 0) { this.balls += rule.extraBalls; this.pop(p.x, p.y - 50, `+${rule.extraBalls} BALL`, '#ffb703', 24); beep(880, 0.2, 'sine', 0.1); }
     this.shake(big ? 110 : 40, big ? 0.004 : 0.0012);

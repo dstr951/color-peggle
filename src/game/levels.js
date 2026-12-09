@@ -2,7 +2,7 @@
 // checks it the same way scripts/validate-levels.js does, and scales it into the play area.
 // A broken file is skipped with its problems listed, never a crash.
 import { AREA } from './rules.js';
-import { RULES, pegRule } from '../game-rules.js';
+import { RULES, pegRule, MAX_PAINT } from '../game-rules.js';
 
 const files = import.meta.glob(['../levels/*.json', '!../levels/level.schema.json'], { eager: true, import: 'default' });
 import { checkLevelRules } from '../levels/level-rules.js';
@@ -20,6 +20,7 @@ export function validate(lv) {
   if (!(num(lv.width) && lv.width > 0)) err.push('width must be a number > 0');
   if (!(num(lv.height) && lv.height > 0)) err.push('height must be a number > 0');
   if (!(Number.isInteger(lv.max_colors) && lv.max_colors >= 0)) err.push('max_colors must be an integer >= 0');
+  else if (lv.max_colors > MAX_PAINT) err.push(`max_colors ${lv.max_colors} has no bucket asset (highest colour in RULES.paints is ${MAX_PAINT})`);
   if (!Array.isArray(lv.pegs)) err.push('pegs must be array');
   if (!Array.isArray(lv.lines)) err.push('lines must be array');
   if (err.length) return err;

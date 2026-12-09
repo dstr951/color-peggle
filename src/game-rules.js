@@ -135,7 +135,23 @@ export const RULES = {
     splashMaxShift: 100,     // px the paint splash lands past the peg, in the ball's direction, at full speed;
                              //   the actual shift = splashMaxShift × (impact speed / physics.maxSpeed)
   },
+
+  // ---- 10. Paint buckets ---------------------------------------------------------------------------
+  // Colour ID (the "color" in level files) → its bucket picture in assets/ and its paint colour (sampled
+  // from the paint in that picture). color: null = empty bucket, no paint, so hitting it throws no splash.
+  // A level's max_colors can be at most the highest ID here.
+  paints: {
+    0: { asset: 'bucket_blank_0001.png',  color: null },
+    1: { asset: 'bucket_red_0001.png',    color: '#ca0101' },
+    2: { asset: 'bucket_blue_0001.png',   color: '#002b9c' },
+    3: { asset: 'bucket_yellow_0001.png', color: '#ffb92e' },
+    4: { asset: 'bucket_green_0001.png',  color: '#6eff00' },
+  },
 };
 
 // The rule for a peg type ("default" for a type not listed above)
 export const pegRule = type => RULES.pegTypes[type] ?? RULES.pegTypes.default;
+// The paint bucket for a colour ID (the empty bucket, 0, for an ID not listed above)
+export const paintRule = id => RULES.paints[id] ?? RULES.paints[0];
+// Highest colour ID that has a bucket
+export const MAX_PAINT = Math.max(...Object.keys(RULES.paints).map(Number));
