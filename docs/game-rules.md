@@ -89,7 +89,12 @@ Levels follow `docs/level-format.md` (build them with `npm run editor`), checked
 
 ## Scoring and stars
 - dead bucket 0 · normal 100 · target 300 · bonus 500. Hitting a peg of the ball's own colour (hard: it pushes) scores ×2.
-- Every 5 hits in one shot raises the combo multiplier (up to ×5).
+- **Combo** (`scoring.combo`, also on the settings panel, every number changeable): the more buckets one ball breaks
+  in a single shot, the more each is worth. Defaults: from 3 hits every bucket ×2 (NICE), from 6 ×3 (GREAT),
+  from 10 ×5 (AMAZING). At 15 hits: **JACKPOT** — everything this shot already scored is doubled, and so is every
+  bucket after it (×2 on everything; with ×5 that is ×10 a bucket). Each tier shows a big banner, confetti, sound and
+  shake. A new shot starts from ×1. The bar at the top shows hits, the current combo and how many hits to the next tier.
+  Same-colour ×2 stacks on top.
 - 10 balls per level. The moving bucket at the bottom gives a free ball.
 - Stars: 1 = all targets cleared, 2 = 70% of all pegs cleared, 3 = 95% (dead buckets are not counted).
 

@@ -152,7 +152,7 @@ export class Play extends Phaser.Scene {
   shoot() {
     const c = Math.cos(this.aim), s = Math.sin(this.aim), pw = this.power(), v = R.launchMin + (R.launchMax - R.launchMin) * pw;
     this.ball = { x: this.cx + c * 16, y: LY + s * 16, vx: c * v, vy: s * v, color: this.color };
-    this.balls--; this.hits = 0; this.trail = []; this.slow = 0; this.acc = 0;
+    this.balls--; this.hits = 0; this.tier = 0; this.jackpot = false; this.shotPts = 0; this.trail = []; this.slow = 0; this.acc = 0;
     this.burst(this.ball.x, this.ball.y, colorOf(this.color), Math.round(10 + 30 * pw), 200 + 300 * pw, true); // muzzle burst, bigger with power
     this.state = 'fly'; beep(120 + 120 * pw, 0.15 + 0.1 * pw, 'square', 0.05 + 0.04 * pw);
     this.shake(60 + 80 * pw, 0.0015 + 0.003 * pw);
@@ -302,8 +302,9 @@ export class Play extends Phaser.Scene {
     p.gone = true; this.hits++; p.spr?.destroy(); p.ol?.destroy();
     const S = RULES.scoring, same = p.color && p.color === this.ball.color;
     const base = Math.round(rule.points * (p.color ? 1 : RULES.neutral.pointsMultiplier));
-    const mult = Math.min(S.comboMax, 1 + Math.floor(this.hits / S.comboEvery)) * (same ? S.sameColorMultiplier : 1);
-    const pts = base * mult;
+    this.comboStep(p.x, p.y);
+    const mult = this.comboMult() * (same ? S.sameColorMultiplier : 1);
+    const pts = Math.round(base * mult);
     this.score += pts;
     this.shotPts = (this.shotPts || 0) + pts;
     if (pts && (mult > 1 || rule.mustClear || rule.extraBalls > 0)) this.pop(p.x, p.y - 22, '+' + pts + (mult > 1 ? ' ×' + mult : ''), p.color ? css(col) : '#ffffff', 18);
@@ -318,6 +319,44 @@ export class Play extends Phaser.Scene {
     if (rule.extraBalls > 0) { this.balls += rule.extraBalls; this.pop(p.x, p.y - 50, `+${rule.extraBalls} BALL`, '#ffb703', 24); beep(880, 0.2, 'sine', 0.1); }
     this.shake(big ? 110 : 40, big ? 0.004 : 0.0012);
     if (p.color) this.afterHit(p.color);
+  }
+  // Combo (RULES.scoring.combo): tiers by hits in this shot, and the jackpot that multiplies the whole shot
+  tiers() {
+    const C = RULES.scoring.combo;
+    return [[C.tier1Hits, C.tier1Multiplier, 'NICE', '#2ec4b6'], [C.tier2Hits, C.tier2Multiplier, 'GREAT', '#3a86ff'],
+      [C.tier3Hits, C.tier3Multiplier, 'AMAZING', '#9b5de5']].filter(t => t[0] > 0).sort((a, b) => a[0] - b[0]);
+  }
+  comboMult() {
+    const C = RULES.scoring.combo; if (!C.enabled) return 1;
+    let m = 1; for (const [h, x] of this.tiers()) if (this.hits >= h) m = Math.max(m, x);
+    return m * (this.jackpot ? C.jackpotMultiplier : 1);
+  }
+  comboStep(x, y) { // called after this.hits went up: celebrate a new tier, fire the jackpot
+    const C = RULES.scoring.combo; if (!C.enabled) return;
+    const ts = this.tiers(), reached = ts.filter(t => this.hits >= t[0]).length;
+    if (reached > this.tier) {
+      this.tier = reached; const [, m, word, col] = ts[reached - 1];
+      this.banner(`${word}!  ×${m}`, col, 40 + reached * 8);
+      this.burst(x, y, parseInt(col.slice(1), 16), 20 + reached * 15, 420 + reached * 80, true);
+      [0, 90, 180].forEach((d, i) => this.time.delayedCall(d, () => beep(523 * 2 ** ((reached * 2 + i * 4) / 12), 0.14, 'triangle', 0.1)));
+      this.shake(120 + reached * 60, 0.003 + reached * 0.002);
+    }
+    if (!this.jackpot && C.jackpotHits > 0 && this.hits >= C.jackpotHits) {
+      this.jackpot = true;
+      const extra = Math.round((this.shotPts || 0) * (C.jackpotMultiplier - 1)); // ×N on everything this shot already scored
+      this.score += extra; this.shotPts = (this.shotPts || 0) + extra;
+      this.banner(`JACKPOT!  ×${C.jackpotMultiplier} ON EVERYTHING`, '#ffb703', 52);
+      if (extra) this.pop(W / 2, H / 2 - 150, '+' + extra.toLocaleString('en'), '#ffb703', 34);
+      for (let i = 0; i < 10; i++) this.burst(100 + Math.random() * (W - 200), 180 + Math.random() * 500, HUES[i % HUES.length], 24, 600, true);
+      [0, 100, 200, 300, 450].forEach((d, i) => this.time.delayedCall(d, () => beep(392 * 2 ** ([0, 4, 7, 12, 16][i] / 12), 0.2, 'square', 0.07)));
+      this.shake(400, 0.012);
+    }
+  }
+  banner(str, color, size) { // big text across the middle, pops in and fades (also when score popups are off)
+    const t = this.add.text(W / 2, H / 2 - 200, str, { fontFamily: FONT, fontSize: size + 'px', fontStyle: '800', color, stroke: '#2b2722', strokeThickness: 10 })
+      .setOrigin(0.5).setScale(0.3).setDepth(50);
+    this.tweens.add({ targets: t, scale: 1, duration: 220, ease: 'Back.easeOut' });
+    this.tweens.add({ targets: t, alpha: 0, y: H / 2 - 260, delay: 900, duration: 500, onComplete: () => t.destroy() });
   }
   // the ball's colour after it breaks a coloured bucket: RULES.features.colorChangeAfterHit + RULES.ball.afterHit
   afterHit(pegColor) {
@@ -501,7 +540,10 @@ export class Play extends Phaser.Scene {
     // HUD: balls as dots
     for (let i = 0; i < Math.min(this.balls, 20); i++) { g.fillStyle(INK, 0.85); g.fillCircle(28 + i * 20, 28, 7); }
     const tl = this.targetsLeft().length;
-    this.tSub.setText(`TARGETS ${tl}` + (this.state === 'charge' ? `   ·   POWER ${Math.round(this.power() * 100)}%`
+    const C = RULES.scoring.combo, nextT = C.enabled && this.tiers().find(t => this.hits < t[0]);
+    const comboTxt = this.state !== 'fly' || !C.enabled ? '' : `   ·   HITS ${this.hits}   ·   COMBO ×${this.comboMult()}`
+      + (nextT ? `   ·   ×${nextT[1]} IN ${nextT[0] - this.hits}` : !this.jackpot && C.jackpotHits > this.hits ? `   ·   JACKPOT IN ${C.jackpotHits - this.hits}` : '');
+    this.tSub.setText(`TARGETS ${tl}` + comboTxt + (this.state === 'fly' ? '' : this.state === 'charge' ? `   ·   POWER ${Math.round(this.power() * 100)}%`
       : `   ·   HOLD TO CHARGE, LET GO TO SHOOT` + (this.lv.colors ? `   ·   SPACE, WHEEL OR 1-${this.lv.colors}: COLOUR` : '')));
     this.tScore.setText(this.score.toLocaleString('en'));
   }

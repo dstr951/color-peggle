@@ -79,8 +79,17 @@ export const RULES = {
   // ---- 6. Scoring ----------------------------------------------------------------------------------
   scoring: {
     sameColorMultiplier: 2,  // breaking a peg of the ball's own colour (it pushes, so it is harder)
-    comboEvery: 5,           // every N pegs broken in one shot raises the multiplier by 1
-    comboMax: 5,             // highest combo multiplier
+    // Combo: the more buckets one ball breaks in a single shot, the more each one is worth.
+    // Tiers by hits in this shot. From tierN hits on, every bucket scores × tierN multiplier (the highest tier reached).
+    // At jackpot hits: JACKPOT — everything this shot already scored is multiplied by the jackpot multiplier
+    // (×2 on everything), and so is every bucket after it. A new shot starts from ×1 again.
+    combo: {
+      enabled: true,         // false = no combo, every bucket scores its plain points
+      tier1Hits: 3,  tier1Multiplier: 2,   // "NICE"
+      tier2Hits: 6,  tier2Multiplier: 3,   // "GREAT"
+      tier3Hits: 10, tier3Multiplier: 5,   // "AMAZING"
+      jackpotHits: 15, jackpotMultiplier: 2, // "JACKPOT": × on the whole shot (0 hits = no jackpot)
+    },
     leftoverBallPoints: 1000,// points for every ball left when the level is won
   },
 
