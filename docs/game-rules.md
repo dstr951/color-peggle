@@ -59,6 +59,7 @@ Levels follow `docs/level-format.md` (build them with `npm run editor`), checked
 - A paint tray moves along the bottom: catch the ball in it for a free ball.
 
 ## Look
+- **Outline** (`feel.outlineBlack` + `feel.outlineWhite`, px): the ball and every bucket get a black line hugging the picture and a white line around it, so they stand out over paint splashes and the wall. 0 and 0 turns it off.
 - **Ball trail** (`features.ballTrail`, length `feel.trailLength`): a tapered ribbon behind the ball in its colour.
 - Paint on the wall is Daniel's square splash. Optional, off by default: **Jackson Pollock style** (`features.pollock`): a broken bucket pours a little and flings long thin skeins of paint
   across the wall (`feel.skeins`, `feel.skeinLength`), some in black or white (`feel.blackAndWhite`); the flying ball drips
