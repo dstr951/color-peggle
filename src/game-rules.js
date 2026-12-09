@@ -20,6 +20,9 @@ export const RULES = {
     launchMin: 100,        // launch speed of a quick tap, px/s
     launchMax: 500,       // launch speed of a full charge, px/s
     chargeTime: 1.1,       // seconds of holding for a full charge
+    chargeStyle: 'auto',   // 'fill': power climbs to full and stays · 'bounce': power runs up and down while you hold,
+                           //   let go at the right moment · 'auto': bounce on phones, fill on computers
+    bounceTime: 0.7,       // 'bounce': seconds from empty to full (then back down as fast)
     maxSpeed: 400,        // speed cap, px/s (keeps the ball from passing through pegs)
     ballRadius: 10,        // px
     pegRadius: 13,         // px; the level only gives peg centres

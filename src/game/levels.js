@@ -1,7 +1,7 @@
 // Loads every level in src/levels/ (format: docs/level-format.md, owned by the level designer),
 // checks it the same way scripts/validate-levels.js does, and scales it into the play area.
 // A broken file is skipped with its problems listed, never a crash.
-import { AREA } from './rules.js';
+import { AREA, PORTRAIT } from './rules.js';
 import { RULES, pegRule, MAX_PAINT } from '../game-rules.js';
 
 const files = import.meta.glob(['../levels/*.json', '!../levels/level.schema.json'], { eager: true, import: 'default' });
@@ -49,9 +49,10 @@ for (const path of Object.keys(files).sort()) {
   const file = path.split('/').pop(), lv = files[path], err = validate(lv);
   if (err.length) { LEVEL_ERRORS.push({ file, err }); console.warn(`Level ${file} skipped:\n  ` + err.join('\n  ')); continue; }
   const s = Math.min(AREA.w / lv.width, AREA.h / lv.height);
-  const ox = AREA.x + (AREA.w - lv.width * s) / 2, oy = AREA.y + (AREA.h - lv.height * s) / 2;
+  // phone upright: the level sits right under the cannon (the extra height is below it); elsewhere it is centred
+  const ox = AREA.x + (AREA.w - lv.width * s) / 2, oy = PORTRAIT ? AREA.y + 20 : AREA.y + (AREA.h - lv.height * s) / 2;
   LEVELS.push({
-    file, name: title(file), colors: lv.max_colors,
+    file, name: title(file), colors: lv.max_colors, bottom: oy + lv.height * s,
     pegs: lv.pegs.map(p => ({ x: ox + p.x * s, y: oy + p.y * s, type: p.type, color: p.color })),
     lines: lv.lines.map(l => ({ x1: ox + l.x1 * s, y1: oy + l.y1 * s, x2: ox + l.x2 * s, y2: oy + l.y2 * s, type: l.type })),
   });

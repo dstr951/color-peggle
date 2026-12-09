@@ -20,12 +20,34 @@ export function syncR() {
 }
 syncR();
 
-// Screen geometry. Levels are scaled uniformly into AREA and centred (docs/level-format.md).
-export const W = 1000, H = 920;
-export const LX = W / 2, LY = 112;           // launcher centre (it slides, see cannonSweep)
-export const BY = H - 70;                     // paint tray (free-ball catcher) line; its width is R.bw
-export const AREA = { x: 20, y: 150, w: 960, h: 650 };
-export const NAME = 'SPLATTER';
+export const NAME = 'SPLATTER';             // the game's name
 // a phone or tablet (finger, no mouse): bigger buttons and text, shorter hints, fewer particles on screen at once
-export const TOUCH = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;             // the game's name
+export const TOUCH = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+
+// Screen geometry. Levels are scaled uniformly into AREA and centred (docs/level-format.md).
+// Computer: a fixed 1000 × 920 board. Phone/tablet: the game takes the shape of the screen, so it fills it —
+//   upright (PORTRAIT): taller, cannon at the top, the colour buttons in a row at the bottom;
+//   sideways: wider, the board in the middle and the colour buttons in a column at the left.
+// The play field (walls the ball bounces off) is always 1000 wide: FIELD.x0 .. FIELD.x1.
+const vw = typeof innerWidth === 'number' ? innerWidth : 1000, vh = typeof innerHeight === 'number' ? innerHeight : 920;
+export const PORTRAIT = TOUCH && vh > vw * 1.15;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, Math.round(v)));
+export const W = TOUCH && !PORTRAIT ? clamp(920 * vw / vh, 1000, 2100) : 1000;
+export const H = PORTRAIT ? clamp(1000 * vh / vw, 920, 2200) : 920;
+export const FIELD = { x0: (W - 1000) / 2, x1: (W + 1000) / 2 };
+export const LX = W / 2, LY = 112;           // launcher centre (it slides, see cannonSweep)
+export const UI_H = PORTRAIT ? 190 : 0;      // bottom strip for the colour buttons (phone upright)
+export const BY = H - 70 - UI_H;             // paint tray (free-ball catcher) line; its width is R.bw
+export const AREA = { x: FIELD.x0 + 20, y: 150, w: 960, h: BY - 70 - 150 };
+// Big colour buttons inside the game (phones): positions for n colours, or null = the small picker at the top left
+export function colorButtons(n) {
+  if (!TOUCH || !n) return null;
+  if (PORTRAIT) {
+    const s = Math.min(130, (W - 80) / n - 20), y = H - UI_H / 2 - 10, gap = s + 26;
+    return Array.from({ length: n }, (_, i) => ({ x: W / 2 + (i - (n - 1) / 2) * gap, y, s }));
+  }
+  const room = FIELD.x0; if (room < 120) return null;
+  const s = Math.min(130, room - 40, (H - 120) / n - 24), gap = s + 24, x = room / 2;
+  return Array.from({ length: n }, (_, i) => ({ x, y: H / 2 + 30 + (i - (n - 1) / 2) * gap, s }));
+}
 export const FONT = 'Rubik, "Arial Black", sans-serif';

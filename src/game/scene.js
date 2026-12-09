@@ -1,7 +1,7 @@
 // The play scene: turn flow, scoring, input and everything the player sees.
 // Rules/tuning → rules.js · ball movement → physics.js · colours → colors.js · levels → src/levels/*.json
 import Phaser from 'phaser';
-import { R, W, H, LX, LY, BY, FONT, NAME, TOUCH } from './rules.js';
+import { R, W, H, LX, LY, BY, FONT, NAME, TOUCH, FIELD, PORTRAIT, UI_H, colorButtons } from './rules.js';
 import { step, pegForce, gravityFactor } from './physics.js';
 import { colorOf, paintOf, css, HUES } from './colors.js';
 import { LEVELS, LEVEL_ERRORS, playOf, saveBest } from './levels.js';
@@ -68,7 +68,9 @@ export class Play extends Phaser.Scene {
     const colored = this.lv.colors > 0;
     Object.assign(this, {
       balls: R.balls, score: 0, state: 'aim', aim: Math.PI / 2, color: colored ? 1 : 0, ball: null,
-      parts: [], trail: [], acc: 0, t: 0, hits: 0, slow: 0, bucket: W / 2, won: false,
+      parts: [], trail: [], acc: 0, t: 0, hits: 0, slow: 0, bucket: W / 2, btns: colorButtons(this.lv.colors),
+      // catcher line: phone upright = just under the level; elsewhere the bottom of the board
+      by: PORTRAIT ? Math.min(BY, Math.round(this.lv.bottom + 130)) : BY, won: false,
       total: this.lv.pegs.filter(p => !p.dead).length || 1, cx: LX, ptr: null, rings: [], charge: 0,
     });
     // what must be cleared and what counts for stars: RULES.pegTypes / RULES.neutral (src/game-rules.js)
@@ -107,6 +109,11 @@ export class Play extends Phaser.Scene {
     const st = { fontFamily: FONT, fontSize: '22px', fontStyle: '800', color: '#2b2722' };
     this.tScore = this.add.text(W - 20, 14, '0', { ...st, fontSize: TOUCH ? '40px' : '30px' }).setOrigin(1, 0);
     this.tSub = this.add.text(20, 50, '', { ...st, fontSize: TOUCH ? '24px' : '14px', fontStyle: TOUCH ? '800' : '500', color: '#6b6259' });
+    if (PORTRAIT) { // phone upright: score and info large, in the free space between the catcher and the colour buttons
+      const top = this.by + 60, bot = H - UI_H - 20, mid = Math.max(top + 70, (top + bot) / 2);
+      this.tScore.setOrigin(0.5).setPosition(W / 2, mid - 45).setFontSize(Math.min(110, Math.max(56, (bot - top) * 0.28)));
+      this.tSub.setOrigin(0.5).setPosition(W / 2, mid + 40).setFontSize(34);
+    }
     this.add.text(W / 2, 12, NAME, { ...st, fontSize: '30px', color: '#ffffff', stroke: '#2b2722', strokeThickness: 7 }).setOrigin(0.5, 0)
       .setTint(HUES[0], HUES[2], HUES[1], HUES[3]);
     this.add.text(W - 20, TOUCH ? 64 : 52, TOUCH ? `LEVEL ${this.li + 1}/${LEVELS.length}` : `LEVEL ${this.li + 1}/${LEVELS.length} · ${this.lv.name.toUpperCase()}`, { ...st, fontSize: TOUCH ? '22px' : '14px', fontStyle: '500', color: '#6b6259' }).setOrigin(1, 0);
@@ -146,7 +153,13 @@ export class Play extends Phaser.Scene {
     this.aim = Phaser.Math.Clamp(a, 0.1, Math.PI - 0.1);
   }
   // charged shot: press starts charging, release shoots; power 0..1 grows with the time held
-  power() { return Math.min(1, this.charge / R.chargeTime); }
+  // power 0..1. 'fill': grows with the time held. 'bounce' (phones by default): runs up and down, let go at the right moment
+  power() {
+    const st = RULES.physics.chargeStyle, bounce = st === 'bounce' || (st === 'auto' && TOUCH);
+    if (!bounce) return Math.min(1, this.charge / R.chargeTime);
+    const k = (this.charge / Math.max(0.05, RULES.physics.bounceTime)) % 2;
+    return k <= 1 ? k : 2 - k;
+  }
   startCharge() {
     if (this.state !== 'aim') return;
     if (!RULES.features.chargedShot) { this.state = 'charge'; this.charge = R.chargeTime / 2; this.shoot(); return; } // no charging: middle speed
@@ -173,6 +186,7 @@ export class Play extends Phaser.Scene {
   }
 
   pickerAt(x, y) { // colour picker dot under (x, y), or 0
+    if (this.btns) { const i = this.btns.findIndex(b => Math.abs(x - b.x) < b.s / 2 + 12 && Math.abs(y - b.y) < b.s / 2 + 12); return i + 1; }
     for (let i = 1; i <= (this.lv?.colors || 0); i++) if (Math.hypot(x - (PICK.x0 + i * PICK.dx), y - PICK.y) < PICK.r + (TOUCH ? 6 : 0)) return i;
     return 0;
   }
@@ -325,6 +339,17 @@ export class Play extends Phaser.Scene {
     this.shake(big ? 110 : 40, big ? 0.004 : 0.0012);
     if (p.color) this.afterHit(p.color);
   }
+  // Big colour buttons inside the game (phones): tap one to pick the ball colour; a tap here never shoots
+  drawButtons(g, aiming, canFlip, b) {
+    const cur = b ? b.color : this.color, on = aiming || canFlip || this.state === 'over';
+    this.btns.forEach((q, k) => {
+      const i = k + 1, sel = i === cur, h = q.s / 2, lift = sel ? 6 : 0, a = on ? 1 : 0.35;
+      g.fillStyle(0x000000, 0.2 * a).fillRoundedRect(q.x - h, q.y - h + 6, q.s, q.s, 18);
+      g.fillStyle(sel ? INK : 0xf4f0ea, a).fillRoundedRect(q.x - h - 5, q.y - h - 5 - lift, q.s + 10, q.s + 10, 22);
+      g.fillStyle(colorOf(i), a).fillRoundedRect(q.x - h + 4, q.y - h + 4 - lift, q.s - 8, q.s - 8, 16);
+      g.fillStyle(0xffffff, 0.25 * a).fillRoundedRect(q.x - h + 12, q.y - h + 10 - lift, q.s - 24, q.s * 0.22, 10);
+    });
+  }
   // Combo (RULES.scoring.combo): tiers by hits in this shot, and the jackpot that multiplies the whole shot
   tiers() {
     const C = RULES.scoring.combo;
@@ -379,7 +404,7 @@ export class Play extends Phaser.Scene {
   endTurn(free) {
     this.ball = null; this.lastDrip = null; this.tBig.setAlpha(0);
     if (this.shotPts) { this.pop(W - 70, 112, '+' + this.shotPts.toLocaleString('en'), '#2b2722', 20, true); this.shotPts = 0; }
-    if (free) { this.balls += RULES.catcher.freeBalls; this.pop(this.bucket, BY - 34, 'FREE BALL', '#ffb703', 24); beep(660, 0.25, 'sine', 0.12); }
+    if (free) { this.balls += RULES.catcher.freeBalls; this.pop(this.bucket, this.by - 34, 'FREE BALL', '#ffb703', 24); beep(660, 0.25, 'sine', 0.12); }
     if (!this.targetsLeft().length) this.over(true);
     else if (this.balls <= 0) this.over(false);
     else this.state = 'aim';
@@ -412,8 +437,8 @@ export class Play extends Phaser.Scene {
     step(b, this.lv, h, (p, vx, vy) => this.hit(p, vx, vy));
     this.slow = Math.hypot(b.vx, b.vy) < 35 ? this.slow + h : 0;
     if (this.slow > R.stuckSeconds) { this.slow = 0; b.vy += 220; b.vx += (Math.random() - 0.5) * 200; }
-    if (RULES.catcher.enabled && b.vy > 0 && b.y + R.ballR > BY && b.y < BY + 16 && Math.abs(b.x - this.bucket) < R.bw / 2 - 4) return this.endTurn(true);
-    if (b.y > H + 30) this.endTurn(false);
+    if (RULES.catcher.enabled && b.vy > 0 && b.y + R.ballR > this.by && b.y < this.by + 16 && Math.abs(b.x - this.bucket) < R.bw / 2 - 4) return this.endTurn(true);
+    if (b.y > this.by + 100) this.endTurn(false); // fell past the catcher
   }
   update(time, delta) {
     if (this.state === 'none') return;
@@ -423,7 +448,7 @@ export class Play extends Phaser.Scene {
       for (const k of this.textures.getTextureKeys()) if (/^(bucket|ball)/.test(k)) this.textures.get(k).setFilter(m);
     }
     this.t += delta;
-    this.bucket = W / 2 + (W / 2 - R.bw / 2 - 40) * Math.sin(this.t * 0.0008);
+    this.bucket = W / 2 + (500 - R.bw / 2 - 40) * Math.sin(this.t * 0.0008); // moves across the play field only
     this.cx = LX + R.cannonSweep * Math.sin(this.t / 1000 * R.cannonSpeed);
     if (this.ptr) this.aimAt(this.ptr);
     if (this.state === 'charge') this.charge += delta / 1000;
@@ -513,13 +538,14 @@ export class Play extends Phaser.Scene {
     if (aiming) this.setArt(this.aimSpr, 'ball', this.color);
     // paint tray at the bottom: catch the ball for a free one
     if (RULES.catcher.enabled) {
-    g.fillStyle(0x000000, 0.12).fillRoundedRect(this.bucket - R.bw / 2 + 3, BY + 2, R.bw, 26, 8);
-    g.fillStyle(0x5a534b, 1).fillRoundedRect(this.bucket - R.bw / 2, BY - 4, R.bw, 26, 8);
-    g.fillStyle(GOLD, 1).fillRoundedRect(this.bucket - R.bw / 2 + 6, BY - 4, R.bw - 12, 8, 4);
+    g.fillStyle(0x000000, 0.12).fillRoundedRect(this.bucket - R.bw / 2 + 3, this.by + 2, R.bw, 26, 8);
+    g.fillStyle(0x5a534b, 1).fillRoundedRect(this.bucket - R.bw / 2, this.by - 4, R.bw, 26, 8);
+    g.fillStyle(GOLD, 1).fillRoundedRect(this.bucket - R.bw / 2 + 6, this.by - 4, R.bw - 12, 8, 4);
     }
     // colour picker (click a colour, or Space / wheel / 1-9): before the shot and in flight
     const canFlip = this.state === 'fly' && RULES.features.colorChangeInFlight;
-    if (aiming || this.state === 'fly') for (let i = 1; i <= this.lv.colors; i++) {
+    if (this.btns && this.lv.colors) this.drawButtons(g, aiming, canFlip, b);
+    else if (aiming || this.state === 'fly') for (let i = 1; i <= this.lv.colors; i++) {
       const x = PICK.x0 + i * PICK.dx, y = PICK.y, cur = i === (b ? b.color : this.color), a = aiming || canFlip ? 1 : 0.3, r = PICK.r;
       if (cur) g.fillStyle(INK, a).fillRect(x - r + 1, y - r + 1, 2 * r - 2, 2 * r - 2).fillStyle(WALL, 1).fillRect(x - r + 3, y - r + 3, 2 * r - 6, 2 * r - 6);
       const w = (cur ? 1.27 : 0.9) * r; g.fillStyle(colorOf(i), a).fillRect(x - w / 2, y - w / 2, w, w);
@@ -554,7 +580,6 @@ export class Play extends Phaser.Scene {
     const tl = this.targetsLeft().length;
     const C = RULES.scoring.combo, nextT = C.enabled && this.tiers().find(t => this.hits < t[0]);
     const gNow = this.state === 'fly' && this.ball ? gravityFactor(this.ball) : 1;
-    if (TOUCH) syncBar(this);
     if (TOUCH) { // phones: short line, no keyboard hints
       const parts = [`TARGETS ${tl}`];
       if (this.state === 'fly') { if (C.enabled) parts.push(`HITS ${this.hits} ×${this.comboMult()}`); if (gNow < 1) parts.push(`G ${Math.round(gNow * 100)}%`); }
@@ -569,40 +594,3 @@ export class Play extends Phaser.Scene {
     this.tScore.setText(this.score.toLocaleString('en'));
   }
 }
-
-// Phone held upright: big HTML colour buttons under the board (#touchbar). Rebuilt only when something changes.
-const bar = typeof document !== 'undefined' ? document.getElementById('touchbar') : null;
-let barKey = '';
-export function syncBar(sc) {
-  if (!bar) return;
-  const n = sc?.lv?.colors || 0, live = sc && (sc.state === 'aim' || sc.state === 'charge' || sc.state === 'fly');
-  const cur = sc?.ball ? sc.ball.color : sc?.color, can = sc && (sc.state !== 'fly' || RULES.features.colorChangeInFlight);
-  const key = `${live && n}|${cur}|${can}`;
-  if (key === barKey) return; barKey = key;
-  bar.classList.toggle('on', !!(live && n));
-  const box = bar.querySelector('.colors');
-  if (box.children.length !== n) {
-    box.replaceChildren(...Array.from({ length: n }, (_, k) => {
-      const b = document.createElement('button'); b.style.background = css(colorOf(k + 1)); b.setAttribute('aria-label', 'Colour ' + (k + 1));
-      b.addEventListener('pointerdown', e => { e.preventDefault(); KEY.scene?.setColor(k + 1); });
-      return b;
-    }));
-  }
-  [...box.children].forEach((b, k) => { b.classList.toggle('cur', k + 1 === cur); b.disabled = !can; });
-}
-
-// Keyboard: Space next colour · 1-9 pick colour · hold Enter to charge, release to shoot · ←/→ aim · R restart · N/P next/previous level · Esc level select
-window.addEventListener('keydown', e => {
-  const sc = KEY.scene; if (!sc) return;
-  if (e.code === 'Escape') { sc.menu(); return; }
-  if (sc.state === 'none') return;
-  if (e.code === 'Space') { e.preventDefault(); sc.cycle(); }
-  else if (/^Digit[1-9]$/.test(e.code)) sc.setColor(+e.code.slice(5));
-  else if (e.code === 'KeyR') sc.goto(sc.li);
-  else if (e.code === 'KeyN') sc.goto(sc.li + 1);
-  else if (e.code === 'KeyP') sc.goto(sc.li - 1);
-  else if (e.code === 'Enter' && !e.repeat) sc.startCharge();
-  else if (e.code === 'ArrowLeft' && (sc.state === 'aim' || sc.state === 'charge')) sc.aim = Math.min(Math.PI - 0.1, sc.aim + 0.03);
-  else if (e.code === 'ArrowRight' && (sc.state === 'aim' || sc.state === 'charge')) sc.aim = Math.max(0.1, sc.aim - 0.03);
-});
-window.addEventListener('keyup', e => { if (e.code === 'Enter') KEY.scene?.release(); });

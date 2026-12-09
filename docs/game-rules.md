@@ -130,8 +130,13 @@ The game opens on the level select: one card per playable file in `src/levels/` 
 preview and the best stars and score on this device. Click a card, or use the arrow keys and Enter.
 
 ## Phones and tablets
-- Touch: hold a finger to charge and aim (drag to aim while holding), let go to shoot; tap during the flight to change colour.
-- Held upright: big colour buttons under the board. Held sideways: a column of them at the left, when there is room.
-- The settings panel opens as a sheet from the ⚙ button (closed at start on small screens); full screen button where the browser allows it.
-- Bigger, shorter top-bar text, a big "◀ LEVELS" button, level select with 2 big cards a row and finger scrolling (a drag never starts a level).
-- The page never scrolls, zooms or selects text under the game; sound starts on the first touch; fewer particles alive at once (1800) to stay smooth.
+- The game takes the shape of the screen and fills it. Upright: cannon at the top, the level right under it, the catcher,
+  the score large in the free space, and big colour buttons in a row at the bottom. Sideways: the board in the middle,
+  colour buttons in a column at the left. Turning the phone starts the same level again in the new shape.
+- The colour buttons are inside the game: tapping one only changes the colour, it never charges or shoots.
+- Shooting: hold a finger to aim (the cannon points at the finger) while the power runs **up and down**
+  (`physics.chargeStyle`: 'auto' = bounce on phones, fill on computers; 'fill'; 'bounce'; speed `physics.bounceTime`,
+  0.7 s from empty to full); let go to shoot. Tap the board during the flight to change colour.
+- ⚙ settings and full screen sit in the bottom right corner; the settings open as a sheet.
+- Level select: 2 big cards a row, drag to scroll, tap to play. No page scroll/zoom/selection under the game;
+  sound starts on the first touch; at most 1800 particles alive at once.

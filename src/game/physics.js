@@ -1,6 +1,6 @@
 // Ball physics: gravity, colour pull/push, walls, level lines and peg bounces.
 // Pure functions with no Phaser, so tests and tools can run the exact same rules.
-import { R, W } from './rules.js';
+import { R, FIELD } from './rules.js';
 import { RULES } from '../game-rules.js';
 
 // Acceleration on ball b from one peg, or null if the peg exerts none. Third value: true when it pushes.
@@ -44,8 +44,8 @@ export function step(b, lv, dt, onHit) {
   const sp = Math.hypot(b.vx, b.vy);
   if (sp > R.maxSpeed) { b.vx *= R.maxSpeed / sp; b.vy *= R.maxSpeed / sp; }
   b.x += b.vx * dt; b.y += b.vy * dt;
-  if (b.x < R.ballR) { b.x = R.ballR; b.vx = Math.abs(b.vx) * R.edgeBounce; }
-  if (b.x > W - R.ballR) { b.x = W - R.ballR; b.vx = -Math.abs(b.vx) * R.edgeBounce; }
+  if (b.x < FIELD.x0 + R.ballR) { b.x = FIELD.x0 + R.ballR; b.vx = Math.abs(b.vx) * R.edgeBounce; }
+  if (b.x > FIELD.x1 - R.ballR) { b.x = FIELD.x1 - R.ballR; b.vx = -Math.abs(b.vx) * R.edgeBounce; }
   if (b.y < R.ballR) { b.y = R.ballR; b.vy = Math.abs(b.vy) * R.edgeBounce; }
   const rl = R.ballR + R.lineW / 2;
   for (const L of lv.lines) {
