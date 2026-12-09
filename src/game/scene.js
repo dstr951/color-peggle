@@ -495,8 +495,8 @@ export class Play extends Phaser.Scene {
     // aim guide: square dots, longer the harder the charge
     const M = cannon ? this.cn.muzzle : 14;
     if (aiming) { const n = 4 + Math.round(8 * pw); for (let i = 1; i <= n; i++) { const d = M + 8 + i * 20, w = i < 4 ? 6 : 3; g.fillStyle(bc, 0.9 - i * 0.06).fillRect(Math.round(X + c * d - w / 2), Math.round(LY + s * d - w / 2), w, w); } }
-    // charge meter: blocks on an arc over the cannon, blue -> yellow -> red, shaking when full
-    if (this.state === 'charge') {
+    // charge meter: blocks on an arc over the cannon, blue -> yellow -> red, shaking when full; shown (empty) before the press too
+    if (aiming && RULES.features.chargedShot) {
       const j = pw >= 1 ? (Math.sin(T * 60) > 0 ? 2 : -2) : 0, steps = 14, r0 = 52, a0 = Math.PI * 1.12, a1 = Math.PI * 1.88;
       for (let i = 0; i < steps; i++) {
         const t = i / (steps - 1), a = a0 + (a1 - a0) * t, on = t <= pw;
