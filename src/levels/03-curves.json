@@ -1,0 +1,20 @@
+{
+  "$schema": "./level.schema.json",
+  "width": 1000,
+  "height": 750,
+  "max_colors": 2,
+  "pegs": [
+    { "x": 500, "y": 140, "type": "target", "color": 0 },
+    { "x": 330, "y": 250, "type": "normal", "color": 1 },
+    { "x": 670, "y": 250, "type": "normal", "color": 2 },
+    { "x": 250, "y": 420, "type": "normal", "color": 2 },
+    { "x": 750, "y": 420, "type": "normal", "color": 1 },
+    { "x": 500, "y": 330, "type": "bonus", "color": 1 },
+    { "x": 500, "y": 560, "type": "target", "color": 2 }
+  ],
+  "lines": [
+    { "x1": 60, "y1": 150, "x2": 300, "y2": 650, "cx": 60, "cy": 560 },
+    { "x1": 940, "y1": 150, "x2": 700, "y2": 650, "cx": 940, "cy": 560 },
+    { "x1": 380, "y1": 480, "x2": 620, "y2": 480, "cx": 500, "cy": 640 }
+  ]
+}

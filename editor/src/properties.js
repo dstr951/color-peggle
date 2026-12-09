@@ -5,6 +5,7 @@
 import { fieldsOf, objectDef, resolve, schema } from './io.js';
 import { change, deleteSelected, emit, resizeLevel, save, state } from './state.js';
 import { colorFor } from './view.js';
+import { addBend, isCurved, straighten } from '../../src/levels/curve.js';
 
 let uid = 0;
 
@@ -215,11 +216,13 @@ export function createPropertiesPanel(container) {
   let key = null;
   let fields = [];
   let errorList = null;
+  let bendButton = null;
 
   function build(sel) {
     container.replaceChildren();
     fields = [];
     errorList = null;
+    bendButton = null;
     if (!sel) {
       container.append(
         el('h2', {}, 'Properties'),
@@ -241,6 +244,19 @@ export function createPropertiesPanel(container) {
       container.append(f.row);
     }
     errorList = el('ul', { class: 'object-errors' });
+    if (sel.kind === 'lines') {
+      bendButton = el('button', {
+        type: 'button',
+        onclick: () => {
+          const { width, height } = state.level;
+          change(() => (isCurved(obj()) ? straighten(obj()) : addBend(obj(), width, height)));
+        },
+      });
+      container.append(
+        bendButton,
+        el('p', { class: 'hint' }, 'Drag the round handle in the middle of a selected line to bend it. Drag it back to the middle to straighten.'),
+      );
+    }
     container.append(
       errorList,
       el('button', { type: 'button', class: 'danger', onclick: deleteSelected }, `Delete ${name.toLowerCase()}`),
@@ -256,6 +272,7 @@ export function createPropertiesPanel(container) {
       build(valid ? sel : null);
     }
     for (const f of fields) f.refresh();
+    if (bendButton) bendButton.textContent = isCurved(state.level.lines[sel.index]) ? 'Straighten line' : 'Bend line';
     if (errorList) {
       const mine = state.errors.filter((e) => e.target?.kind === sel.kind && e.target.index === sel.index);
       const text = mine.map((e) => `${e.path} ${e.message}`);

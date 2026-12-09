@@ -1,6 +1,14 @@
 // Pointer behaviour of the Select, Peg and Line tools.
 
-import { change, clamp, clampLineDelta, emit, record, select, snapshot, state } from './state.js';
+import { change, clamp, emit, record, select, snapshot, state } from './state.js';
+import { bendTo, clampDelta, curveMid, moveEnd, translate } from '../../src/levels/curve.js';
+
+/** Puts a line back to how it was when the drag began, curve included. */
+function resetTo(obj, orig) {
+  delete obj.cx;
+  delete obj.cy;
+  Object.assign(obj, orig);
+}
 
 export function attachTools(canvas, view) {
   let drag = null; // { hit, before, start, orig } while dragging with the Select tool
@@ -76,23 +84,27 @@ export function attachTools(canvas, view) {
       const dy = raw.y - start.y;
       if (hit.kind === 'pegs') {
         Object.assign(obj, snapPoint({ x: orig.x + dx, y: orig.y + dy }));
+      } else if (hit.handle === 'bend') {
+        // The middle handle sits on the curve itself: drag it to where the curve should pass.
+        const m = curveMid(orig);
+        const p = snapPoint({ x: m.x + dx, y: m.y + dy });
+        resetTo(obj, orig);
+        bendTo(obj, p.x, p.y, level.width, level.height);
       } else if (hit.handle) {
         const p = snapPoint({ x: orig[`x${hit.handle}`] + dx, y: orig[`y${hit.handle}`] + dy });
-        obj[`x${hit.handle}`] = p.x;
-        obj[`y${hit.handle}`] = p.y;
+        resetTo(obj, orig);
+        moveEnd(obj, hit.handle, p.x, p.y, level.width, level.height);
       } else {
-        // Move the whole line: snap its start point, then keep both ends inside.
-        const d = clampLineDelta(
+        // Move the whole line: snap its start point, then keep every point inside.
+        const d = clampDelta(
           orig,
           snapValue(orig.x1 + dx) - orig.x1,
           snapValue(orig.y1 + dy) - orig.y1,
           level.width,
           level.height,
         );
-        obj.x1 = orig.x1 + d.dx;
-        obj.x2 = orig.x2 + d.dx;
-        obj.y1 = orig.y1 + d.dy;
-        obj.y2 = orig.y2 + d.dy;
+        resetTo(obj, orig);
+        translate(obj, d.dx, d.dy);
       }
     } else if (state.tool === 'select') {
       canvas.style.cursor = view.hitTest(state.level, state.selection, px, py) ? 'move' : 'default';
