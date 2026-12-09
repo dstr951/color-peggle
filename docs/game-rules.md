@@ -59,6 +59,7 @@ Levels follow `docs/level-format.md` (build them with `npm run editor`), checked
 - A paint tray moves along the bottom: catch the ball in it for a free ball.
 
 ## Look
+- **Outline** (`feel.outlineBlack` + `feel.outlineWhite`, px): the ball and every bucket get a black line hugging the picture and a white line around it, so they stand out over paint splashes and the wall. 0 and 0 turns it off.
 - **Paint trail** (`features.paintTrail`): the flying ball leaves a row of light pixel-art circles in its colour on the wall,
   and they stay (`feel.paintTrailWidth`, `paintTrailGap`, `paintTrailStrength`, `paintTrailLighten`, `paintTrailPixel`). No explosions or force lines by default (`features.explosions`, `features.forceLines`).
 - Optional short fading ribbon behind the ball: `features.ballTrail` (length `feel.trailLength`).

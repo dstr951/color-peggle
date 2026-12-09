@@ -125,6 +125,8 @@ export const RULES = {
     particles: 4,            // amount of paint particles in explosions and spatter in Daniel's splash (1 = few, 4 = lots)
     paintOnWall: 1,          // how strong the paint left on the wall shows (0 = none, 1 = full); low keeps the board readable
     pixelSize: 3,            // block size of the pixel look, px (2 = fine, 6 = chunky)
+    outlineBlack: 1,         // outline around the ball and the buckets: width of the black line next to the picture, px
+    outlineWhite: 2,         //   and of the white line around that, px (0 and 0 = no outline); both keep them readable over paint
     trailLength: 22,         // ball trail: how many recent positions it shows (longer = longer trail)
     skeins: 4,               // Pollock: lines of paint flung from each broken bucket
     skeinLength: 160,        // Pollock: average length of a flung line, px

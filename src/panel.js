@@ -23,7 +23,7 @@ const RANGE = {
   'stars.two': [0, 1, 0.01], 'stars.three': [0, 1, 0.01],
   'cannon.sweep': [0, 450, 5], 'cannon.speed': [0, 2, 0.05], 'catcher.width': [40, 400, 5], 'catcher.freeBalls': [0, 5, 1],
   'feel.lastTargetSlowmo': [0.05, 1, 0.05], 'feel.slowmoRadius': [0, 400, 5], 'feel.pegSprite': [16, 64, 1],
-  'feel.particles': [0, 6, 0.25], 'feel.paintOnWall': [0, 1, 0.05], 'feel.pixelSize': [1, 8, 1], 'feel.trailLength': [2, 60, 1], 'feel.paintTrailWidth': [2, 30, 1], 'feel.paintTrailGap': [2, 60, 1], 'feel.paintTrailStrength': [0, 1, 0.05], 'feel.paintTrailLighten': [0, 1, 0.05], 'feel.paintTrailPixel': [0, 6, 1], 'feel.skeins': [0, 12, 1], 'feel.skeinLength': [20, 500, 10], 'feel.dripAmount': [0, 1, 0.05], 'feel.blackAndWhite': [0, 1, 0.05],
+  'feel.particles': [0, 6, 0.25], 'feel.paintOnWall': [0, 1, 0.05], 'feel.pixelSize': [1, 8, 1], 'feel.outlineBlack': [0, 6, 1], 'feel.outlineWhite': [0, 6, 1], 'feel.trailLength': [2, 60, 1], 'feel.paintTrailWidth': [2, 30, 1], 'feel.paintTrailGap': [2, 60, 1], 'feel.paintTrailStrength': [0, 1, 0.05], 'feel.paintTrailLighten': [0, 1, 0.05], 'feel.paintTrailPixel': [0, 6, 1], 'feel.skeins': [0, 12, 1], 'feel.skeinLength': [20, 500, 10], 'feel.dripAmount': [0, 1, 0.05], 'feel.blackAndWhite': [0, 1, 0.05],
 };
 const POINTS = [0, 2000, 50], HITS = [1, 5, 1], EXTRA = [0, 5, 1];
 const rangeOf = (path, v) => RANGE[path] || (path.endsWith('.points') ? POINTS : path.endsWith('.hits') ? HITS

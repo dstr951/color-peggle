@@ -32,6 +32,28 @@ export class Play extends Phaser.Scene {
   // texture of a ball or bucket of colour id, from RULES.paints (blank when the picture is missing)
   art(kind, id) { const k = paintRule(id).asset.replace(/^bucket/, kind).replace('_0001.png', ''); return this.textures.exists(k) ? k : `${kind}_blank`; }
   setArt(img, kind, id) { const k = this.art(kind, id); if (img.texture.key !== k) img.setTexture(k); img.clearTint(); return img; }
+  // Outline of a ball/bucket picture: its silhouette grown by outlineBlack px in black, then by outlineWhite more px in
+  // white. Black and white together read over any paint and over the wall. Baked once per picture and size.
+  outlineTex(key, scale) {
+    const B = R.outlineBlack, Wt = R.outlineWhite, src = this.textures.get(key).getSourceImage();
+    const w = Math.round(src.width * scale), h = Math.round(src.height * scale), pad = B + Wt, name = `outline_${key}_${w}x${h}_${B}_${Wt}_${R.px ? 1 : 0}`;
+    if (this.textures.exists(name)) return name;
+    const mk = (cw, ch) => { const c = document.createElement('canvas'); c.width = cw; c.height = ch; const x = c.getContext('2d'); x.imageSmoothingEnabled = !R.px; return [c, x]; };
+    const [cv, cx] = mk(w + 2 * pad, h + 2 * pad);
+    const sil = (color) => { const [c, x] = mk(cv.width, cv.height); x.drawImage(src, pad, pad, w, h); x.globalCompositeOperation = 'source-in'; x.fillStyle = color; x.fillRect(0, 0, c.width, c.height); return c; };
+    const grow = (c, r) => { for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (dx * dx + dy * dy <= r * r + 0.5) cx.drawImage(c, dx, dy); };
+    grow(sil('#fff'), pad); grow(sil('#000'), B);
+    this.textures.addCanvas(name, cv);
+    if (R.px) this.textures.get(name).setFilter(Phaser.Textures.FilterMode.NEAREST);
+    return name;
+  }
+  // put the outline image ol behind sprite spr; base = the scale the sprite normally has (the outline is baked at it)
+  halo(spr, ol, base) {
+    if (!spr.visible || R.outlineBlack + R.outlineWhite <= 0) return ol.setVisible(false);
+    const name = this.outlineTex(spr.texture.key, base);
+    if (ol.texture.key !== name) ol.setTexture(name);
+    ol.setVisible(true).setPosition(spr.x, spr.y).setScale(spr.scaleX / base);
+  }
   init(data) { this.li = Phaser.Math.Clamp(data?.level ?? 0, 0, Math.max(0, LEVELS.length - 1)); }
 
   create() {
@@ -65,6 +87,7 @@ export class Play extends Phaser.Scene {
     this.under = this.add.graphics();             // glows, tethers and ripples under the pegs
     // every peg is Gura's paint bucket in its colour; a dead (empty) bucket is his blank bucket, greyed
     for (const p of this.lv.pegs) {
+      p.ol = this.add.image(p.x, p.y, 'bucket_blank');
       p.spr = this.setArt(this.add.image(p.x, p.y, 'bucket_blank'), 'bucket', p.dead ? 0 : p.color).setScale(R.pegSprite / 64);
       if (p.dead) p.spr.setTint(0x8f877d);
     }
@@ -73,6 +96,7 @@ export class Play extends Phaser.Scene {
     this.cn = makeLauncher(this);
     this.cnBase = this.add.image(0, 0, 'cn_base').setOrigin(...this.cn.baseOrigin);
     this.aimSpr = this.add.image(0, 0, 'ball_blank').setScale(R.ballR * 2.3 / 64).setVisible(false);   // ball in the cannon
+    this.ballOl = this.add.image(0, 0, 'ball_blank').setVisible(false);
     this.ballSpr = this.add.image(0, 0, 'ball_blank').setScale(R.ballR * 2.3 / 64).setVisible(false);  // flying ball
     this.cnBarrel = this.add.image(0, 0, 'cn_barrel').setOrigin(...this.cn.barrelOrigin);
     this.cnTip = this.add.image(0, 0, 'cn_tip').setOrigin(...this.cn.barrelOrigin);
@@ -270,7 +294,7 @@ export class Play extends Phaser.Scene {
       beep(200, 0.08, 'square', 0.06); this.shake(50, 0.002);
       return;
     }
-    p.gone = true; this.hits++; p.spr?.destroy();
+    p.gone = true; this.hits++; p.spr?.destroy(); p.ol?.destroy();
     const S = RULES.scoring, same = p.color && p.color === this.ball.color;
     const base = Math.round(rule.points * (p.color ? 1 : RULES.neutral.pointsMultiplier));
     const mult = Math.min(S.comboMax, 1 + Math.floor(this.hits / S.comboEvery)) * (same ? S.sameColorMultiplier : 1);
@@ -390,6 +414,7 @@ export class Play extends Phaser.Scene {
         u.fillStyle(col, 0.3 + 0.3 * s); u.fillCircle(p.x, p.y, r + 10);
         lit = true;
       } else if (special) { u.fillStyle(col, 0.3 + 0.1 * Math.sin(T * 4)); u.fillCircle(p.x, p.y, r + 10); }
+      this.halo(p.spr, p.ol, R.pegSprite / 64);
       if (p.dead) { p.spr.setAlpha(0.9); continue; }
       p.spr.setAlpha(lit ? 1 : 0.85);
       if (rule.mustClear) { g.lineStyle(3, INK, 0.9); g.strokeCircle(p.x, p.y, r + 7 + Math.sin(T * 4) * 1.2); }
@@ -458,7 +483,8 @@ export class Play extends Phaser.Scene {
       }
       const bcol = colorOf(b.color);
       this.setArt(this.ballSpr, 'ball', b.color).setVisible(true).setPosition(snapTo(b.x, R.px), snapTo(b.y, R.px)).setScale(R.ballR * 2.3 / 64);
-    } else this.ballSpr.setVisible(false);
+      this.halo(this.ballSpr, this.ballOl, R.ballR * 2.3 / 64);
+    } else { this.ballSpr.setVisible(false); this.ballOl.setVisible(false); }
     const fg = this.fg; fg.clear();
     for (const q of this.parts) {
       dot(fg, q.x, q.y, q.r, q.c, Math.min(1, q.l * 2.2), R.px);
