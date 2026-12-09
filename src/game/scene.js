@@ -50,7 +50,10 @@ export class Play extends Phaser.Scene {
     if (!this.targets.length) this.targets = this.lv.pegs.filter(p => p.color > 0);
     if (!this.targets.length) this.targets = this.lv.pegs.filter(p => !p.dead);
 
-    this.paint = this.add.graphics().setAlpha(R.paintOnWall); // paint splashes stay on the board, kept soft behind the buckets
+    // paint that stays on the wall: drawn into this.paint, then stamped onto a texture (so it never piles up as commands)
+    this.paintRT = this.add.renderTexture(0, 0, W, H).setOrigin(0).setAlpha(R.paintOnWall);
+    this.paint = this.make.graphics({}, false);
+    if (RULES.features.pollock && RULES.features.pollockCanvas) this.pollockCanvas();
     const walls = this.add.graphics();
     for (const L of this.lv.lines) {
       walls.lineStyle(R.lineW + 4, 0x000000, 0.12).lineBetween(L.x1 + 2, L.y1 + 3, L.x2 + 2, L.y2 + 3);
@@ -154,8 +157,61 @@ export class Play extends Phaser.Scene {
     }
     if (this.parts.length > 1500) this.parts.splice(0, this.parts.length - 1500);
   }
+  drip(b) { // the flying ball drips a thin wobbly line of its paint
+    const amt = RULES.feel.dripAmount, last = this.lastDrip;
+    if (last && Math.random() < amt) {
+      const c = colorOf(b.color), sp = Math.hypot(b.vx, b.vy), w = Math.max(0.7, 2.6 - sp / 500) * (0.6 + Math.random() * 0.8);
+      const j = () => (Math.random() - 0.5) * 2.2;
+      if (R.px) dot(this.paint, b.x, b.y, w > 1.6 ? 3 : 2, c, 0.85, R.px);
+      else this.paint.lineStyle(w, c, 0.85).lineBetween(last.x + j(), last.y + j(), b.x + j(), b.y + j());
+      if (Math.random() < 0.02 * amt) disc(this.paint, b.x, b.y, 2 + Math.random() * 3, c, 0.85, R.px);  // a drop falls off
+      this.paintDirty = true;
+    }
+    this.lastDrip = { x: b.x, y: b.y };
+  }
+  flushPaint() { if (this.paintDirty) { this.paintRT.draw(this.paint); this.paintRT.render(); this.paint.clear(); this.paintDirty = false; } }
+
+  // ---- Jackson Pollock: paint flung and dripped in long thin skeins -------------------------------------
+  pollockColor(c) { // mostly the bucket's colour, sometimes Pollock's black or white
+    const r = Math.random(), bw = RULES.feel.blackAndWhite;
+    return r < bw * 0.6 ? INK : r < bw ? 0xf4efe6 : c;
+  }
+  // one flung line: a smooth random walk, thin and thick by turns, with pools where it slows and spatter round it
+  skein(x, y, ang, len, c, w0 = 2.4, alpha = 0.9) {
+    const pg = this.paint, s = R.px, st = 3;
+    let turn = (Math.random() - 0.5) * 0.06, w = w0;
+    for (let d = 0; d < len; d += st) {
+      turn += (Math.random() - 0.5) * 0.03; turn *= 0.96; ang += turn;
+      const nx = x + Math.cos(ang) * st, ny = y + Math.sin(ang) * st;
+      w = Math.max(0.6, Math.min(w0 * 2.2, w + (Math.random() - 0.5) * 0.7)) * (1 - 0.25 * d / len);
+      if (s) dot(pg, nx, ny, w > 2 ? 3 : 2, c, alpha, s);
+      else { pg.lineStyle(w, c, alpha).lineBetween(x, y, nx, ny); pg.fillStyle(c, alpha).fillCircle(nx, ny, w / 2); }
+      if (Math.random() < 0.025) disc(pg, nx, ny, w * (1.2 + Math.random() * 1.4), c, alpha, s);               // pool
+      if (Math.random() < 0.06) dot(pg, nx + (Math.random() - 0.5) * 18, ny + (Math.random() - 0.5) * 18, 0.8 + Math.random() * 1.6, c, alpha, s); // spatter
+      x = nx; y = ny;
+    }
+    this.paintDirty = true;
+  }
+  pollockSplash(x, y, c, big) { // a broken bucket throws its paint: a small pour and skeins flung out from it
+    const k = big ? 1.5 : 1, n = Math.max(1, Math.round(RULES.feel.skeins * k));
+    disc(this.paint, x, y, (7 + Math.random() * 5) * k, c, 0.9, R.px);
+    for (let i = 0; i < n; i++) {
+      const len = RULES.feel.skeinLength * k * (0.4 + Math.random() * 1.2);
+      this.skein(x, y, Math.random() * Math.PI * 2, len, this.pollockColor(c), 1.4 + Math.random() * 2.2);
+    }
+  }
+  pollockCanvas() { // a faint drip painting already on the wall, in the level's colours plus black and white
+    const n = Math.max(1, this.lv.colors);
+    for (let i = 0; i < 26; i++) {
+      const c = this.pollockColor(colorOf(1 + (i % n)));
+      this.skein(40 + Math.random() * (W - 80), 160 + Math.random() * (H - 260), Math.random() * Math.PI * 2, 120 + Math.random() * 380, c, 0.8 + Math.random() * 1.4, 0.16);
+    }
+  }
+
   splash(x, y, c, big = false) { // paint thrown on the wall: a blot, spatter, and drips that run down
     if (!RULES.features.paintOnWall) return;
+    this.paintDirty = true;
+    if (RULES.features.pollock) return this.pollockSplash(x, y, c, big);
     const pg = this.paint, k = big ? 1.4 : 1, s = R.px;
     disc(pg, x, y, (13 + Math.random() * 6) * k, c, 0.85, s);
     for (let i = 0; i < 7; i++) { const a = Math.random() * 6.283, d = (8 + Math.random() * 10) * k; disc(pg, x + Math.cos(a) * d, y + Math.sin(a) * d, (5 + Math.random() * 6) * k, c, 0.85, s); }
@@ -223,7 +279,7 @@ export class Play extends Phaser.Scene {
   }
   targetsLeft() { return this.targets.filter(p => !p.gone); }
   endTurn(free) {
-    this.ball = null; this.tBig.setAlpha(0);
+    this.ball = null; this.lastDrip = null; this.tBig.setAlpha(0);
     if (this.shotPts) { this.pop(W - 70, 112, '+' + this.shotPts.toLocaleString('en'), '#2b2722', 20, true); this.shotPts = 0; }
     if (free) { this.balls += RULES.catcher.freeBalls; this.pop(this.bucket, BY - 34, 'FREE BALL', '#ffb703', 24); beep(660, 0.25, 'sine', 0.12); }
     if (!this.targetsLeft().length) this.over(true);
@@ -262,7 +318,7 @@ export class Play extends Phaser.Scene {
   }
   update(time, delta) {
     if (this.state === 'none') return;
-    this.paint.setAlpha(R.paintOnWall);
+    this.paintRT.setAlpha(R.paintOnWall);
     if (this.pxNow !== R.px) { // pixel look switched: crisp (nearest) or smooth sprite scaling
       this.pxNow = R.px; const m = R.px ? Phaser.Textures.FilterMode.NEAREST : Phaser.Textures.FilterMode.LINEAR;
       for (const k of this.textures.getTextureKeys()) if (/^(bucket|ball)/.test(k)) this.textures.get(k).setFilter(m);
@@ -281,6 +337,7 @@ export class Play extends Phaser.Scene {
       const hh = 1 / 240;
       while (this.acc >= hh && this.state === 'fly') { this.acc -= hh; this.physics(hh); }
       if (this.ball) {
+        if (RULES.features.pollock && RULES.features.ballDrips && RULES.features.paintOnWall) this.drip(this.ball);
         if (RULES.features.ballTrail) { this.trail.push({ x: this.ball.x, y: this.ball.y, c: this.ball.color }); if (this.trail.length > 14) this.trail.shift(); } else this.trail = [];
       }
     }
@@ -289,6 +346,7 @@ export class Play extends Phaser.Scene {
     this.parts = this.parts.filter(q => q.l > 0);
     for (const r of this.rings) r.t += dt;
     this.rings = this.rings.filter(r => r.t < 0.45);
+    this.flushPaint();
     this.draw();
   }
 

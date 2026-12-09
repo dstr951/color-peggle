@@ -106,12 +106,15 @@ export const RULES = {
     slowmoLastTarget: true,  // slow motion when the ball nears the last target
     explosions: true,        // shockwave + paint particles when a bucket breaks
     paintOnWall: true,       // paint splashes stay on the wall
+    pollock: true,           // Jackson Pollock style: a broken bucket flings long thin skeins of paint across the wall
+    ballDrips: true,         //   and the flying ball drips a thin wobbly line of its paint (Pollock's dripping)
+    pollockCanvas: true,     //   the wall starts with a faint drip painting in the level's colours
     ballTrail: true,         // a soft trail behind the ball
     forceLines: true,        // pulling buckets show a line to the ball, pushing ones a ripple
     scorePopups: true,       // floating "+points" numbers
     screenShake: true,       // the screen shakes on shots and big hits
     sound: true,             // beeps
-    pixelLook: true,         // light pixel-art look: crisp sprites, paint and particles in small square blocks
+    pixelLook: false,         // light pixel-art look: crisp sprites, paint and particles in small square blocks
   },
 
   // ---- 10. Feel -------------------------------------------------------------------------------------
@@ -120,8 +123,13 @@ export const RULES = {
     slowmoRadius: 130,       // px
     pegSprite: 34,           // drawn size of each paint bucket, px
     particles: 1.5,          // amount of paint particles in explosions (1 = few, 4 = lots)
-    paintOnWall: 0.45,       // how strong the paint left on the wall shows (0 = none, 1 = full); low keeps the board readable
-    pixelSize: 3,            // block size of the pixel look, px (2 = fine, 6 = chunky)
+    paintOnWall: 0.8,       // how strong the paint left on the wall shows (0 = none, 1 = full); low keeps the board readable
+    pixelSize: 3,
+    skeins: 4,               // Pollock: lines of paint flung from each broken bucket
+    skeinLength: 160,        // Pollock: average length of a flung line, px
+    dripAmount: 0.6,         // Pollock: how much the flying ball drips (0 = none, 1 = a continuous line)
+    blackAndWhite: 0.25,     // Pollock: share of the paint that is black or white instead of the bucket's colour
+            // block size of the pixel look, px (2 = fine, 6 = chunky)
   },
 };
 
