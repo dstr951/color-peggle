@@ -108,6 +108,7 @@ window.addEventListener('keydown', (e) => {
     v: () => setTool('select'),
     p: () => setTool('peg'),
     l: () => setTool('line'),
+    d: () => setTool('dot'),
     delete: deleteSelected,
     backspace: deleteSelected,
     escape: () => {
@@ -133,6 +134,7 @@ const TOOL_HINTS = {
   select: 'Click to select, drag to move. Drag a line’s square handles to move its ends. Arrows nudge (Shift = 10).',
   peg: 'Click inside the level to add a peg. Type and color come from “New pegs”.',
   line: 'Click the start point, then the end point. Esc cancels.',
+  dot: 'Click inside the level to add a dot. Set its type in Properties.',
 };
 
 let errorsKey = null;
@@ -162,7 +164,7 @@ function renderStatus() {
   const parts = [
     cursor ? `x ${cursor.x}, y ${cursor.y}` : 'x –, y –',
     `${level.width} × ${level.height}`,
-    `${level.pegs.length} pegs, ${level.lines.length} lines`,
+    `${level.pegs.length} pegs, ${level.lines.length} lines, ${level.dots?.length ?? 0} dots`,
   ];
   const status = $('status');
   status.replaceChildren(

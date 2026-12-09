@@ -1,9 +1,9 @@
 // Level select: one card per level in src/levels/ (see levels.js), with a small preview of its pegs and walls
 // and the best stars/score saved on this device. Click a card (or arrows + Enter) to play it.
 import Phaser from 'phaser';
-import { W, H, AREA, FONT, NAME, TOUCH } from './rules.js';
+import { R, W, H, AREA, FONT, NAME, TOUCH } from './rules.js';
 import { LEVELS, LEVEL_ERRORS, loadBest, hasWon, levelLabel } from './levels.js';
-import { colorOf } from './colors.js';
+import { colorOf, wallColor } from './colors.js';
 import { beep, star } from './fx.js';
 import { KEY } from './scene.js';
 
@@ -81,14 +81,14 @@ export class LevelSelect extends Phaser.Scene {
     });
   }
 
-  // The level drawn small: walls and pegs, scaled from the play area into the card
+  // The level drawn small: walls, dots and pegs, scaled from the play area into the card
   preview(g, lv, x, y) {
     const s = CW / AREA.w, px = v => x + (v - AREA.x) * s, py = v => y + (v - AREA.y) * s;
     g.fillStyle(0x000000, 0.1).fillRoundedRect(x + 3, y + 4, CW, CH, 12);
     g.fillStyle(0xf3eee7, 1).fillRoundedRect(x, y, CW, CH, 12);
     g.fillStyle(0xe6dfd5, 1).fillRoundedRect(x + 6, y + 6, CW - 12, PH - 6, 8);
-    g.lineStyle(2.5, 0x5a534b, 1);
-    for (const L of lv.lines) g.lineBetween(px(L.x1), py(L.y1), px(L.x2), py(L.y2));
+    for (const L of lv.lines) g.lineStyle(2.5, wallColor(L.type), 1).lineBetween(px(L.x1), py(L.y1), px(L.x2), py(L.y2));
+    for (const D of lv.dots) g.fillStyle(wallColor(D.type), 1).fillCircle(px(D.x), py(D.y), Math.max(1.5, R.dotR * s));
     for (const p of lv.pegs) {
       g.fillStyle(colorOf(p.color), 1).fillCircle(px(p.x), py(p.y), 4);
       if (p.type === 'target') g.lineStyle(1.5, INK, 0.9).strokeCircle(px(p.x), py(p.y), 6.5);

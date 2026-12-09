@@ -1,4 +1,4 @@
-// Pointer behaviour of the Select, Peg and Line tools.
+// Pointer behaviour of the Select, Peg, Line and Dot tools.
 
 import { change, clamp, emit, record, select, snapshot, state } from './state.js';
 import { bendTo, clampDelta, curveMid, moveEnd, translate } from '../../src/levels/curve.js';
@@ -44,6 +44,14 @@ export function attachTools(canvas, view) {
       return;
     }
 
+    if (state.tool === 'dot') {
+      if (!inside(raw)) return;
+      const p = snapPoint(raw);
+      state.selection = { kind: 'dots', index: level.dots?.length ?? 0 };
+      change((l) => (l.dots ??= []).push({ x: p.x, y: p.y }));
+      return;
+    }
+
     if (state.tool === 'line') {
       if (!inside(raw)) return;
       const p = snapPoint(raw);
@@ -82,7 +90,7 @@ export function attachTools(canvas, view) {
       const obj = level[hit.kind][hit.index];
       const dx = raw.x - start.x;
       const dy = raw.y - start.y;
-      if (hit.kind === 'pegs') {
+      if (hit.kind !== 'lines') {
         Object.assign(obj, snapPoint({ x: orig.x + dx, y: orig.y + dy }));
       } else if (hit.handle === 'bend') {
         // The middle handle sits on the curve itself: drag it to where the curve should pass.

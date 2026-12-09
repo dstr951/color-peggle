@@ -1,4 +1,4 @@
-// Ball physics: gravity, colour pull/push, walls, level lines and peg bounces.
+// Ball physics: gravity, colour pull/push, walls, level lines, dots and peg bounces.
 // Pure functions with no Phaser, so tests and tools can run the exact same rules.
 import { R, FIELD } from './rules.js';
 import { RULES } from '../game-rules.js';
@@ -25,6 +25,9 @@ function bounceOff(b, cx, cy, rr, e) {
   if (vn < 0) { b.vx -= (1 + e) * vn * nx; b.vy -= (1 + e) * vn * ny; }
 }
 
+// bounciness of a level line or dot
+const wallBounceOf = w => (w.type === 'bouncy' ? R.bouncyBounce : R.wallBounce);
+
 // Low gravity after a hit: b.lowT = seconds since the ball last touched a bucket (null = never this shot).
 // Gravity share: lowGMin while lowT < lowGHold, then climbs in a straight line to 1 over lowGReturn seconds.
 export function gravityFactor(b) {
@@ -34,7 +37,7 @@ export function gravityFactor(b) {
   return t >= R.lowGReturn ? 1 : R.lowGMin + (1 - R.lowGMin) * (t / R.lowGReturn);
 }
 
-// Advance ball b by dt seconds in level lv ({pegs, lines, colors}).
+// Advance ball b by dt seconds in level lv ({pegs, lines, dots, colors}).
 // onHit(peg, vx, vy) (vx, vy: the ball's velocity at impact, before the bounce) is called on every peg contact (dead buckets too: they stay, the scene only shows a bump); returning true stops the step.
 export function step(b, lv, dt, onHit) {
   if (b.lowT != null) b.lowT += dt;
@@ -52,7 +55,11 @@ export function step(b, lv, dt, onHit) {
     const ex = L.x2 - L.x1, ey = L.y2 - L.y1;
     const t = Math.max(0, Math.min(1, ((b.x - L.x1) * ex + (b.y - L.y1) * ey) / (ex * ex + ey * ey)));
     const cx = L.x1 + ex * t, cy = L.y1 + ey * t;
-    if ((b.x - cx) ** 2 + (b.y - cy) ** 2 < rl * rl) bounceOff(b, cx, cy, rl, R.wallBounce);
+    if ((b.x - cx) ** 2 + (b.y - cy) ** 2 < rl * rl) bounceOff(b, cx, cy, rl, wallBounceOf(L));
+  }
+  const rd = R.ballR + R.dotR;
+  for (const D of lv.dots ?? []) {
+    if ((b.x - D.x) ** 2 + (b.y - D.y) ** 2 < rd * rd) bounceOff(b, D.x, D.y, rd, wallBounceOf(D));
   }
   const rr = R.ballR + R.pegR;
   for (const p of lv.pegs) {

@@ -14,8 +14,8 @@ const RANGE = {
   'physics.gravity': [0, 2500, 10], 'physics.launchMin': [100, 1500, 10], 'physics.launchMax': [200, 2500, 10],
   'physics.chargeTime': [0.2, 3, 0.05], 'physics.bounceTime': [0.2, 2, 0.05], 'physics.lowGravityMin': [0, 1, 0.05], 'physics.lowGravityHold': [0, 6, 0.1], 'physics.lowGravityReturn': [0, 6, 0.1], 'physics.maxSpeed': [300, 3000, 10], 'physics.ballRadius': [4, 24, 1],
   'feel.comboToneVolume': [0, 0.3, 0.01],
-  'physics.pegRadius': [6, 30, 1], 'physics.wallThickness': [2, 20, 1],
-  'physics.pegBounce': [0, 1.2, 0.01], 'physics.wallBounce': [0, 1.2, 0.01], 'physics.edgeBounce': [0, 1.2, 0.01],
+  'physics.pegRadius': [6, 30, 1], 'physics.wallThickness': [2, 20, 1], 'physics.dotRadius': [2, 60, 1],
+  'physics.pegBounce': [0, 1.2, 0.01], 'physics.wallBounce': [0, 1.2, 0.01], 'physics.bouncyBounce': [0, 3, 0.1], 'physics.edgeBounce': [0, 1.2, 0.01],
   'colorForce.pullRange': [0, 500, 5], 'colorForce.pushRange': [0, 500, 5], 'colorForce.strength': [0, 3e7, 1e5],
   'colorForce.softening': [10, 3000, 10], 'colorForce.maxPull': [0, 6000, 50], 'colorForce.maxPush': [0, 3000, 50],
   'ball.perLevel': [1, 30, 1], 'ball.stuckSeconds': [0.2, 5, 0.1],
@@ -32,7 +32,7 @@ const POINTS = [0, 2000, 50], HITS = [1, 5, 1], EXTRA = [0, 5, 1];
 const rangeOf = (path, v) => RANGE[path] || (path.startsWith('colorForce.differences.') ? [0, 1, 0.05] :path.endsWith('.points') ? POINTS : path.endsWith('.hits') ? HITS
   : path.endsWith('.extraBalls') ? EXTRA : [0, Math.max(1, v * 2), Number.isInteger(v) ? 1 : 0.01]);
 // changing these only shows on a fresh level, so the level restarts when you let go
-const RESTART = /^(ball\.perLevel|feel\.pegSprite|neutral\.deadBuckets|pegTypes\.)/;
+const RESTART = /^(ball\.perLevel|feel\.pegSprite|physics\.dotRadius|neutral\.deadBuckets|pegTypes\.)/;
 const CHOICES = { 'physics.chargeStyle': ['auto', 'fill', 'bounce'], 'ball.afterHit': ['peg', 'next', 'random', 'keep'], 'colorForce.sameColor': ['push', 'pull', 'none'], 'colorForce.differentColor': ['push', 'pull', 'none'] };
 
 const get = path => path.split('.').reduce((o, k) => o[k], RULES);

@@ -14,7 +14,8 @@ const CURVE_TOLERANCE = 0.75; // px: how far the straight pieces of a curved wal
 // Same checks as scripts/validate-levels.js: the shape from level.schema.json (written out here, because the
 // schema library compiles code at runtime, which the browser page may forbid), then Daniel's shared rule checks.
 const num = v => typeof v === 'number' && Number.isFinite(v);
-const KEYS = { top: ['$schema', 'width', 'height', 'max_colors', 'mid_flight_color', 'tutorial', 'pegs', 'lines'], peg: ['x', 'y', 'type', 'color', 'step'], line: ['x1', 'y1', 'x2', 'y2', 'cx', 'cy', 'type'] };
+const KEYS = { top: ['$schema', 'width', 'height', 'max_colors', 'mid_flight_color', 'tutorial', 'pegs', 'lines', 'dots'], peg: ['x', 'y', 'type', 'color', 'step'], line: ['x1', 'y1', 'x2', 'y2', 'cx', 'cy', 'type'], dot: ['x', 'y', 'type'] };
+const WALL_TYPES = ['normal', 'bouncy'];
 const extra = (o, keys, path, err) => Object.keys(o).forEach(k => { if (!keys.includes(k)) err.push(`${path} must NOT have additional properties '${k}'`); });
 
 export function validate(lv) {
@@ -29,6 +30,7 @@ export function validate(lv) {
   if (lv.tutorial !== undefined && !Object.hasOwn(LESSONS, lv.tutorial)) err.push(`tutorial must be one of ${Object.keys(LESSONS).join(', ')}`);
   if (!Array.isArray(lv.pegs)) err.push('pegs must be array');
   if (!Array.isArray(lv.lines)) err.push('lines must be array');
+  if (lv.dots !== undefined && !Array.isArray(lv.dots)) err.push('dots must be array');
   if (err.length) return err;
   lv.pegs.forEach((p, i) => {
     if (!p || typeof p !== 'object') return err.push(`pegs[${i}] must be object`);
@@ -43,7 +45,13 @@ export function validate(lv) {
     extra(l, KEYS.line, `lines[${i}]`, err);
     if (![l.x1, l.y1, l.x2, l.y2].every(num)) err.push(`lines[${i}] needs numeric x1 y1 x2 y2`);
     if ([l.cx, l.cy].some(v => v !== undefined && !num(v))) err.push(`lines[${i}] needs numeric cx and cy`);
-    if (l.type !== undefined && (typeof l.type !== 'string' || !l.type)) err.push(`lines[${i}].type must be a non-empty string`);
+    if (l.type !== undefined && !WALL_TYPES.includes(l.type)) err.push(`lines[${i}].type must be one of ${WALL_TYPES.join(', ')}`);
+  });
+  lv.dots?.forEach((d, i) => {
+    if (!d || typeof d !== 'object') return err.push(`dots[${i}] must be object`);
+    extra(d, KEYS.dot, `dots[${i}]`, err);
+    if (!num(d.x) || !num(d.y)) err.push(`dots[${i}] needs numeric x and y`);
+    if (d.type !== undefined && !WALL_TYPES.includes(d.type)) err.push(`dots[${i}].type must be one of ${WALL_TYPES.join(', ')}`);
   });
   if (err.length) return err;
   return checkLevelRules(lv).map(e => `${e.path} ${e.message}`);
@@ -53,7 +61,7 @@ const title = f => f.replace(/\.json$/, '').replace(/^\d+[-_]?/, '').replace(/[-
 
 export const LEVELS = [];
 export const LEVEL_ERRORS = [];
-for (const path of Object.keys(files).sort()) {
+for (const path of Object.keys(files).sort((a, b) => a.localeCompare(b, 'en', { numeric: true }))) {
   const file = path.split('/').pop(), lv = files[path], err = validate(lv);
   if (err.length) { LEVEL_ERRORS.push({ file, err }); console.warn(`Level ${file} skipped:\n  ` + err.join('\n  ')); continue; }
   const s = Math.min(AREA.w / lv.width, AREA.h / lv.height);
@@ -63,6 +71,7 @@ for (const path of Object.keys(files).sort()) {
     file, name: title(file), colors: lv.max_colors, bottom: oy + lv.height * s,
     midFlight: !!lv.mid_flight_color, tutorial: lv.tutorial ?? null,
     pegs: lv.pegs.map(p => ({ x: ox + p.x * s, y: oy + p.y * s, type: p.type, color: p.color, step: p.step ?? 1 })),
+    dots: (lv.dots ?? []).map(d => ({ x: ox + d.x * s, y: oy + d.y * s, type: d.type })),
     // a curved line becomes a chain of short straight walls, so drawing and collision treat every wall alike
     lines: lv.lines.flatMap(l => toSegments({ x1: ox + l.x1 * s, y1: oy + l.y1 * s, x2: ox + l.x2 * s, y2: oy + l.y2 * s,
       cx: l.cx === undefined ? undefined : ox + l.cx * s, cy: l.cy === undefined ? undefined : oy + l.cy * s, type: l.type }, CURVE_TOLERANCE)),

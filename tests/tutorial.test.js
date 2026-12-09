@@ -93,14 +93,14 @@ describe('the shipped levels', () => {
   const byFile = Object.fromEntries(LEVELS.map(l => [l.file, l]));
   it('all load', () => expect(LEVEL_ERRORS).toEqual([]));
   it('play in order: tutorial, three levels, mid-flight tutorial, mid-flight level', () => {
-    expect(LEVELS.map(l => l.file)).toEqual(['level 0 tutorial.json', 'level 12 v1.json', 'level_1_v_3.json', 'level_2_v_1.json', 'level_3_tutorial.json', 'level_4_v_1.json']);
+    expect(LEVELS.map(l => l.file)).toEqual(['level_00_tutorial.json', 'level_01_v_3.json', 'level_02_v_1.json', 'level_12_v_1.json', 'level_13_tutorial.json', 'level_14_v_1.json']);
     expect(LEVELS.map((_, i) => levelLabel(LEVELS, i))).toEqual(['TUTORIAL', 'LEVEL 1', 'LEVEL 2', 'LEVEL 3', 'TUTORIAL', 'LEVEL 4']);
   });
   it('only the new level and its tutorial switch colour mid-flight', () => {
-    expect(LEVELS.filter(l => l.midFlight).map(l => l.file)).toEqual(['level_3_tutorial.json', 'level_4_v_1.json']);
+    expect(LEVELS.filter(l => l.midFlight).map(l => l.file)).toEqual(['level_13_tutorial.json', 'level_14_v_1.json']);
   });
   it('tutorial levels give every shooting step a bucket and no bucket a step too far', () => {
-    for (const lv of [byFile['level 0 tutorial.json'], byFile['level_3_tutorial.json']]) {
+    for (const lv of [byFile['level_00_tutorial.json'], byFile['level_13_tutorial.json']]) {
       const steps = LESSONS[lv.tutorial];
       steps.forEach((s, i) => {
         if (!s.pick || s.freezeAt) expect(lv.pegs.some(p => p.step === i + 1), `${lv.tutorial} step ${i + 1}`).toBe(true);

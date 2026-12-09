@@ -4,7 +4,7 @@
 // Every error is { path, message, target }:
 //   path    – where the problem is, e.g. "pegs[3].color" or "(root)"
 //   message – what is wrong
-//   target  – { kind: 'pegs' | 'lines', index } when the error belongs to one object, else null
+//   target  – { kind: 'pegs' | 'lines' | 'dots', index } when the error belongs to one object, else null
 // `${path} ${message}` is the one-line form the CLI prints.
 
 const targetOf = (kind, index) => ({ kind, index });
@@ -20,7 +20,7 @@ export function formatAjvErrors(ajvErrors) {
         .replace(/^\./, '') || '(root)';
     const detail = e.params?.additionalProperty ? ` '${e.params.additionalProperty}'` : '';
     const target =
-      (parts[0] === 'pegs' || parts[0] === 'lines') && /^\d+$/.test(parts[1] ?? '')
+      ['pegs', 'lines', 'dots'].includes(parts[0]) && /^\d+$/.test(parts[1] ?? '')
         ? targetOf(parts[0], Number(parts[1]))
         : null;
     return { path, message: `${e.message}${detail}`, target };
@@ -33,6 +33,7 @@ export function formatAjvErrors(ajvErrors) {
  * - every point is inside 0..width, 0..height
  * - no line has zero length
  * - a curved line's control point is inside the level
+ * (dots are points, so they must be inside the level too)
  */
 export function checkLevelRules(level) {
   const errors = [];
@@ -62,6 +63,10 @@ export function checkLevelRules(level) {
     } else if (line.cx !== undefined && outside(line.cx, line.cy)) {
       errors.push({ path, message: `control point ${where(line.cx, line.cy)}`, target });
     }
+  });
+
+  (level.dots ?? []).forEach((dot, i) => {
+    if (outside(dot.x, dot.y)) errors.push({ path: `dots[${i}]`, message: where(dot.x, dot.y), target: targetOf('dots', i) });
   });
 
   return errors;

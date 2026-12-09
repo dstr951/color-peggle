@@ -5,7 +5,7 @@ import frameUrl from '../../assets/9panel-ui.png';
 import paletteUrl from '../../assets/under-bar.png';
 import { R, W, H, HUD_H, LX, LY, BY, FONT, NAME, TOUCH, FIELD, PORTRAIT, UI_H, colorButtons } from './rules.js';
 import { step, pegForce, gravityFactor } from './physics.js';
-import { colorOf, paintOf, css, HUES } from './colors.js';
+import { colorOf, paintOf, wallColor, css, HUES } from './colors.js';
 import { LEVELS, LEVEL_ERRORS, playOf, saveBest, hasWon, levelLabel, levelCount, starScores, starsFor } from './levels.js';
 import { Lesson, promptText } from './lesson.js';
 import { beep, star, disc, dot, snapTo } from './fx.js';
@@ -106,8 +106,13 @@ export class Play extends Phaser.Scene {
     const walls = this.add.graphics();
     for (const L of this.lv.lines) {
       walls.lineStyle(R.lineW + 4, 0x000000, 0.12).lineBetween(L.x1 + 2, L.y1 + 3, L.x2 + 2, L.y2 + 3);
-      walls.lineStyle(R.lineW, 0x5a534b, 1).lineBetween(L.x1, L.y1, L.x2, L.y2);
-      walls.fillStyle(0x5a534b, 1).fillCircle(L.x1, L.y1, R.lineW / 2).fillCircle(L.x2, L.y2, R.lineW / 2);
+      const c = wallColor(L.type);
+      walls.lineStyle(R.lineW, c, 1).lineBetween(L.x1, L.y1, L.x2, L.y2);
+      walls.fillStyle(c, 1).fillCircle(L.x1, L.y1, R.lineW / 2).fillCircle(L.x2, L.y2, R.lineW / 2);
+    }
+    for (const D of this.lv.dots) {
+      walls.fillStyle(0x000000, 0.12).fillCircle(D.x + 2, D.y + 3, R.dotR + 2);
+      walls.fillStyle(wallColor(D.type), 1).fillCircle(D.x, D.y, R.dotR);
     }
     this.tray = this.add.image(0, 0, 'palette').setOrigin(0.5, 0).setVisible(false);   // the free-ball catcher: Gura's palette
     this.under = this.add.graphics();             // glows, tethers and ripples under the pegs

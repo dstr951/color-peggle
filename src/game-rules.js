@@ -27,8 +27,10 @@ export const RULES = {
     ballRadius: 10,        // px
     pegRadius: 13,         // px; the level only gives peg centres
     wallThickness: 6,      // px; level lines
+    dotRadius: 8,          // px; level dots (small round walls)
     pegBounce: 0.1,        // bounce off a peg: 1 = perfect, 0 = stops dead
-    wallBounce: 0.5,       // bounce off level lines
+    wallBounce: 0.5,       // bounce off level lines and dots of type "normal"
+    bouncyBounce: 1,       // bounce off level lines and dots of type "bouncy"
     edgeBounce: 0.5,       // bounce off the screen sides and the ceiling
   },
 

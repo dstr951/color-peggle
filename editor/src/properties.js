@@ -46,7 +46,8 @@ const defaultValue = (field) =>
  */
 function createField(field, access, { label = field.name, alwaysRequired = false } = {}) {
   const id = `f${++uid}`;
-  const optional = !field.required && !alwaysRequired;
+  // a list of choices needs no "include" box: left out means the first choice
+  const optional = !field.required && !alwaysRequired && field.default === undefined;
   const isColor = field.name === 'color' && field.type === 'integer';
   const row = el('div', { class: 'field' });
   row.append(el('label', { htmlFor: id, title: field.description ?? '' }, label));
@@ -58,6 +59,8 @@ function createField(field, access, { label = field.name, alwaysRequired = false
     swatch = el('span', { class: 'swatch' });
   } else if (field.type === 'boolean') {
     input = el('input', { id, type: 'checkbox' }); // unchecked = the property is left out
+  } else if (field.enum) {
+    input = el('select', { id }, ...field.enum.map((v) => el('option', { value: v }, v)));
   } else if (field.type === 'number' || field.type === 'integer') {
     input = el('input', { id, type: 'number', step: field.type === 'integer' ? '1' : 'any' });
     if (field.minimum !== undefined) input.min = field.minimum;
@@ -113,7 +116,7 @@ function createField(field, access, { label = field.name, alwaysRequired = false
       swatch.style.background = present ? colorFor(value) : 'transparent';
     }
     if (field.type === 'boolean') input.checked = value === true;
-    else if (force || document.activeElement !== input) input.value = present ? String(value) : '';
+    else if (force || document.activeElement !== input) input.value = present ? String(value) : field.enum?.[0] ?? '';
   }
 
   return { row, refresh };
@@ -230,11 +233,11 @@ export function createPropertiesPanel(container) {
     if (!sel) {
       container.append(
         el('h2', {}, 'Properties'),
-        el('p', { class: 'hint' }, 'Nothing selected. Use Select (V) and click a peg or line.'),
+        el('p', { class: 'hint' }, 'Nothing selected. Use Select (V) and click a peg, line or dot.'),
       );
       return;
     }
-    const name = sel.kind === 'pegs' ? 'Peg' : 'Line';
+    const name = { pegs: 'Peg', lines: 'Line', dots: 'Dot' }[sel.kind];
     container.append(el('h2', {}, `${name} #${sel.index}`));
     const obj = () => state.level[sel.kind][sel.index];
     for (const field of fieldsOf(objectDef(sel.kind))) {
@@ -269,7 +272,7 @@ export function createPropertiesPanel(container) {
 
   function update() {
     const sel = state.selection;
-    const valid = sel && state.level[sel.kind][sel.index];
+    const valid = sel && state.level[sel.kind]?.[sel.index];
     const k = valid ? `${sel.kind}:${sel.index}` : '';
     if (k !== key) {
       key = k;

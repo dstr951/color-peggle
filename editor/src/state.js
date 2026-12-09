@@ -12,8 +12,8 @@ export const newLevelData = () => ({ width: 1600, height: 900, max_colors: 3, pe
 export const state = {
   level: newLevelData(),
   fileName: 'level.json',
-  selection: null, // { kind: 'pegs' | 'lines', index }
-  tool: 'select', // 'select' | 'peg' | 'line'
+  selection: null, // { kind: 'pegs' | 'lines' | 'dots', index }
+  tool: 'select', // 'select' | 'peg' | 'line' | 'dot'
   newPeg: { type: 'normal', color: 1 }, // used by the Peg tool
   grid: { show: true, snap: false, size: 25 },
   cursor: null, // { x, y } in level units, or null when the pointer is off the canvas
@@ -58,7 +58,7 @@ export function change(fn) {
 function restore(json) {
   state.level = JSON.parse(json);
   const s = state.selection;
-  if (s && !state.level[s.kind][s.index]) state.selection = null;
+  if (s && !state.level[s.kind]?.[s.index]) state.selection = null;
   save();
   emit();
 }
@@ -111,7 +111,7 @@ export function resizeLevel(width, height) {
     const sy = height / level.height;
     level.width = width;
     level.height = height;
-    for (const p of level.pegs) {
+    for (const p of [...level.pegs, ...(level.dots ?? [])]) {
       p.x = Math.round(p.x * sx);
       p.y = Math.round(p.y * sy);
     }
@@ -127,7 +127,7 @@ export function nudgeSelected(dx, dy) {
   if (!s) return;
   change((level) => {
     const o = level[s.kind][s.index];
-    if (s.kind === 'pegs') {
+    if (s.kind !== 'lines') {
       o.x = clamp(o.x + dx, 0, level.width);
       o.y = clamp(o.y + dy, 0, level.height);
     } else {

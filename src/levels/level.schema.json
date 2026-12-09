@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "level.schema.json",
   "title": "color-peggle level",
-  "description": "A level: pegs (points) and lines (segments) in a width x height coordinate space. Origin top-left, +y down. See docs/level-format.md.",
+  "description": "A level: pegs (points), lines (segments) and dots (round walls) in a width x height coordinate space. Origin top-left, +y down. See docs/level-format.md.",
   "type": "object",
   "required": ["width", "height", "max_colors", "pegs", "lines"],
   "properties": {
@@ -39,6 +39,10 @@
     "lines": {
       "type": "array",
       "items": { "$ref": "#/$defs/line" }
+    },
+    "dots": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/dot" }
     }
   },
   "additionalProperties": false,
@@ -53,6 +57,12 @@
       "type": "string",
       "minLength": 1,
       "examples": ["normal", "target", "bonus", "changer"]
+    },
+    "wallType": {
+      "description": "How a line or dot bounces the ball. Left out means normal.",
+      "type": "string",
+      "enum": ["normal", "bouncy"],
+      "default": "normal"
     },
     "peg": {
       "type": "object",
@@ -76,9 +86,19 @@
         "y2": { "type": "number" },
         "cx": { "description": "Control point x. With cy, bends the line into a quadratic curve; leave both out for a straight line.", "type": "number" },
         "cy": { "description": "Control point y. Always given together with cx.", "type": "number" },
-        "type": { "$ref": "#/$defs/type" }
+        "type": { "$ref": "#/$defs/wallType" }
       },
       "dependentRequired": { "cx": ["cy"], "cy": ["cx"] },
+      "additionalProperties": false
+    },
+    "dot": {
+      "type": "object",
+      "required": ["x", "y"],
+      "properties": {
+        "x": { "type": "number" },
+        "y": { "type": "number" },
+        "type": { "$ref": "#/$defs/wallType" }
+      },
       "additionalProperties": false
     }
   }

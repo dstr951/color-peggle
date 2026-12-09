@@ -51,7 +51,8 @@ Levels follow `docs/level-format.md` (build them with `npm run editor`), checked
   `features.colorChangeAfterHit`; how: `ball.afterHit` = `peg` the bucket's colour, `next` the next colour, `random`
   another colour, `keep` no change), so the forces change mid-flight. Levels are built around where the changers are.
 - You can keep aiming while the shot charges.
-- Level lines are walls: the ball bounces off them.
+- Level lines and dots are walls: the ball bounces off them. `normal` ones use `physics.wallBounce`; `bouncy` ones
+  (drawn pink) use `physics.bouncyBounce`. A dot's size is `physics.dotRadius`.
 
 ## Cannon and bucket
 - The cannon slides along the shelf at the top (`cannonSweep`, `cannonSpeed`; `cannonSweep: 0` = fixed).
@@ -128,13 +129,13 @@ same colour pushes / other colour pulls (range and strength), bounce, the ball t
 the moving tray (free ball), points, combo, star thresholds, what each peg type does, dead buckets.
 
 **Decided by each level (Daniel's JSON, `docs/level-format.md`):** where every peg is, its colour and its type,
-how many colours the level uses (`max_colors`), and the lines (walls, funnels, ramps).
+how many colours the level uses (`max_colors`), the lines (walls, funnels, ramps) and the dots (small round obstacles).
 
 How this shapes level design:
 - Changing a number in `src/game-rules.js` changes **every** level at once. Retune there first, then check each level still plays.
 - The charged shot means the level controls *where* the ball can reach: a target placed low and far needs a
   full charge, one near the cannon a tap. Design shots that need a weak, a medium and a strong shot.
-- Walls (lines) are the only permanent obstacles now. Every bucket must be cleared.
+- Walls (lines and dots) are the only permanent obstacles now. Every bucket must be cleared.
 - Without `mid_flight_color` the player only chooses the starting colour; after that **the changer buckets steer the ball's colour**. Put a
   changer where its colour makes the route to the next buckets (pull) possible, or where it pushes the ball away
   from a bucket of its own colour. Mark about 1 in 4 coloured buckets as `changer` (type in the level file / editor).
