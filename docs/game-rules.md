@@ -2,7 +2,9 @@
 
 The game's name is **SPLATTER** (`NAME` in `src/game/rules.js`). The repo keeps its name.
 
-**All rules live in one file: `src/game-rules.js`.** Physics, colour forces, which pegs must be cleared,
+**All rules live in one file: `src/game-rules.js`.** The settings panel beside the game (⚙, `src/panel.js`) shows every
+value as a slider and every feature (`features` section) as a switch; changes apply at once and stay in that browser.
+"Copy rules" gives the RULES object with your values, to paste into `src/game-rules.js` for the whole team. Physics, colour forces, which pegs must be cleared,
 what counts for stars, and how many points each thing is worth. Change a value there; nothing else.
 
 | Section in `src/game-rules.js` | Decides |
@@ -40,7 +42,9 @@ Levels follow `docs/level-format.md` (build them with `npm run editor`), checked
   the ball (`neutral.deadBuckets` in `src/game-rules.js`; `false` makes them break like before). It does not count for stars.
   A neutral `target` or `bonus` is not dead: it vanishes when hit like any other peg.
 - **Every peg except a dead bucket disappears the moment it is hit.**
-- **The ball takes the colour of the coloured peg it hits** (`takeColor`), so the forces change mid-flight.
+- **After breaking a coloured bucket the ball changes colour** (switch `features.colorChangeAfterHit`; how: `ball.afterHit` =
+  `peg` the bucket's colour, `next` the next colour, `random` another colour, `keep` no change), so the forces change mid-flight.
+- You can keep aiming while the shot charges.
 - Level lines are walls: the ball bounces off them.
 
 ## Cannon and bucket
@@ -49,12 +53,18 @@ Levels follow `docs/level-format.md` (build them with `npm run editor`), checked
 - **Charged shot**: press and hold (mouse, finger or Enter), let go to shoot. The longer you hold, the harder the
   shot: a quick tap launches at `launchMin`, a full charge (`chargeTime` seconds) at `launchMax`. A ring round
   the cannon fills blue → yellow → red and the aim guide gets longer while you charge. The cannon's centre shows the ball's colour.
-- Every peg is drawn as Gura's paint bucket (`assets/bucket_red_0001.png`), with its paint recoloured to the peg's
-  colour (grey for neutral, pale and dull for a dead bucket). Size: `feel.pegSprite`.
+- Pegs and the ball are Gura's sprites in his colours: `assets/bucket_<colour>_0001.png`, `assets/ball_<colour>_0001.png`.
+  Colour ids: 0 blank, 1 red #ca0101, 2 blue #002b9c, 3 yellow #ffb92e, 4 green #6eff00 (ids above 4: blank art tinted).
+  A dead bucket is his blank bucket, darkened. Size: `feel.pegSprite`.
 - A paint tray moves along the bottom: catch the ball in it for a free ball.
 
 ## Look
-- The board is a wall, colour `#ddd6cd`. Paint thrown at it stays: blots, spatter and drips running down.
+- **Ball trail** (`features.ballTrail`, length `feel.trailLength`): a tapered ribbon behind the ball in its colour.
+- Paint on the wall is Daniel's square splash. Optional, off by default: **Jackson Pollock style** (`features.pollock`): a broken bucket pours a little and flings long thin skeins of paint
+  across the wall (`feel.skeins`, `feel.skeinLength`), some in black or white (`feel.blackAndWhite`); the flying ball drips
+  a thin wobbly line of its paint (`features.ballDrips`, `feel.dripAmount`); the wall starts as a faint drip painting
+  (`features.pollockCanvas`). Off: the older blot-and-drips splash.
+- The board is one plain colour, `#ddd6cd`, top to bottom. Paint thrown at it stays: blots, spatter and drips running down.
 - Most buckets sit faded. Targets (dark ring) and bonus buckets (gold star) glow, and any peg that is pulling or pushing the ball lights up
   (a faint tether for pull, a ripple for push).
 - Particles: `feel.particles` multiplies every particle amount (4 = four times the old amount). Shards are mixed paint

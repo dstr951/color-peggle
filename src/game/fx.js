@@ -1,7 +1,9 @@
-// Small presentation helpers: synth sounds and star shapes.
+// Small presentation helpers: synth sounds, star shapes, and the light pixel look.
+import { RULES } from '../game-rules.js';
 
 let AC = null;
 export function beep(f, d = 0.09, type = 'triangle', v = 0.12) {
+  if (!RULES.features.sound) return;
   try {
     AC = AC || new (window.AudioContext || window.webkitAudioContext)();
     const o = AC.createOscillator(), g = AC.createGain(), t = AC.currentTime;
@@ -18,4 +20,22 @@ export function star(g, cx, cy, r, fill) {
     pts.push({ x: cx + q * Math.cos(a), y: cy + q * Math.sin(a) });
   }
   g.fillStyle(fill, 1); g.fillPoints(pts, true);
+}
+
+// ---- light pixel look: with block size s > 0, paint and particles are drawn as square blocks on an s-px grid;
+// with s = 0 they are smooth circles. Walls, cannon and text stay smooth either way.
+export const snapTo = (v, s) => (s ? Math.round(v / s) * s : v);
+export function disc(g, x, y, r, color, alpha, s) {
+  g.fillStyle(color, alpha);
+  if (!s) { g.fillCircle(x, y, r); return; }
+  const cx = snapTo(x, s), cy = snapTo(y, s), R = Math.max(s, Math.round(r / s) * s);
+  for (let yy = -R; yy < R; yy += s) {
+    const m = yy + s / 2, w = Math.round(Math.sqrt(Math.max(0, R * R - m * m)) / s) * s;
+    if (w > 0) g.fillRect(cx - w, cy + yy, w * 2, s);
+  }
+}
+export function dot(g, x, y, r, color, alpha, s) { // one particle / paint drop
+  g.fillStyle(color, alpha);
+  if (!s) { g.fillCircle(x, y, r); return; }
+  const k = r > 2.6 ? 2 * s : s; g.fillRect(snapTo(x, s) - k / 2, snapTo(y, s) - k / 2, k, k);
 }
