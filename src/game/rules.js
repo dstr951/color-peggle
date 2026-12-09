@@ -20,7 +20,7 @@ export function syncR() {
 }
 syncR();
 
-export const NAME = 'SPLATTER';             // the game's name
+export const NAME = 'Pollakrity ';             // the game's name
 // a phone or tablet (finger, no mouse): bigger buttons and text, shorter hints, fewer particles on screen at once
 export const TOUCH = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
 
