@@ -57,7 +57,7 @@ const title = f => f.replace(/\.json$/, '').replace(/^\d+[-_]?/, '').replace(/[-
 
 export const LEVELS = [];
 export const LEVEL_ERRORS = [];
-for (const path of Object.keys(files).sort()) {
+for (const path of Object.keys(files).sort((a, b) => a.localeCompare(b, 'en', { numeric: true }))) {
   const file = path.split('/').pop(), lv = files[path], err = validate(lv);
   if (err.length) { LEVEL_ERRORS.push({ file, err }); console.warn(`Level ${file} skipped:\n  ` + err.join('\n  ')); continue; }
   const s = Math.min(AREA.w / lv.width, AREA.h / lv.height);
