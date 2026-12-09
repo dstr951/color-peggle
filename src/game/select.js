@@ -5,7 +5,7 @@ import { W, H, AREA, FONT, NAME, TOUCH } from './rules.js';
 import { LEVELS, LEVEL_ERRORS, loadBest } from './levels.js';
 import { colorOf } from './colors.js';
 import { beep, star } from './fx.js';
-import { KEY, syncBar } from './scene.js';
+import { KEY } from './scene.js';
 
 const WALL = 0xddd6cd, INK = 0x2b2722, GOLD = 0xffb703;
 // phones: 2 big cards a row; computers: 3
@@ -17,7 +17,9 @@ export class LevelSelect extends Phaser.Scene {
 
   create() {
     KEY.scene = null; // the play scene's keys are off here
-    syncBar(null);    // no colour buttons on this screen
+    // the phone was turned (main.js reloads the page): go straight back to the level that was being played
+    let back = null; try { back = sessionStorage.getItem('splatter.level'); sessionStorage.removeItem('splatter.level'); } catch { /* optional */ }
+    if (back !== null && back !== '' && LEVELS[+back]) { this.scene.start('play', { level: +back }); return; }
     this.cameras.main.setScroll(0, 0);
     this.add.rectangle(0, 0, W, H, WALL).setOrigin(0).setScrollFactor(0);
     const st = { fontFamily: FONT, fontStyle: '800', color: '#2b2722' };

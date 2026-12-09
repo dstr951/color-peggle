@@ -20,6 +20,9 @@ export const RULES = {
     launchMin: 100,        // launch speed of a quick tap, px/s
     launchMax: 500,       // launch speed of a full charge, px/s
     chargeTime: 1.1,       // seconds of holding for a full charge
+    chargeStyle: 'auto',   // 'fill': power climbs to full and stays · 'bounce': power runs up and down while you hold,
+                           //   let go at the right moment · 'auto': bounce on phones, fill on computers
+    bounceTime: 0.7,       // 'bounce': seconds from empty to full (then back down as fast)
     maxSpeed: 400,        // speed cap, px/s (keeps the ball from passing through pegs)
     ballRadius: 10,        // px
     pegRadius: 13,         // px; the level only gives peg centres
@@ -138,11 +141,13 @@ export const RULES = {
     scorePopups: true,       // floating "+points" numbers
     screenShake: false,       // the screen shakes on shots and big hits
     sound: true,             // beeps
+    comboTone: true,         // each bucket of a combo plays a short ping, each one higher than the last (off = the old plain blip)
     pixelLook: false,         // light pixel-art look: crisp sprites, paint and particles in small square blocks
   },
 
   // ---- 10. Feel -------------------------------------------------------------------------------------
   feel: {
+    comboToneVolume: 0.12,   // loudness of the combo ping (0 = silent)
     lastTargetSlowmo: 0.3,   // time speed when the ball nears the last mustClear peg (1 = off)
     slowmoRadius: 130,       // px
     pegSprite: 34,           // drawn size of each paint bucket, px

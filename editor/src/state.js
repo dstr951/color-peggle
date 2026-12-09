@@ -2,6 +2,7 @@
 // Mutate the level only through change() / record(), so undo and autosave stay in sync.
 
 import { schemaErrors, validate } from './io.js';
+import { clampDelta, scaleLine, translate } from '../../src/levels/curve.js';
 
 const STORAGE_KEY = 'color-peggle-editor';
 const MAX_UNDO = 200;
@@ -114,24 +115,11 @@ export function resizeLevel(width, height) {
       p.x = Math.round(p.x * sx);
       p.y = Math.round(p.y * sy);
     }
-    for (const l of level.lines) {
-      l.x1 = Math.round(l.x1 * sx);
-      l.y1 = Math.round(l.y1 * sy);
-      l.x2 = Math.round(l.x2 * sx);
-      l.y2 = Math.round(l.y2 * sy);
-    }
+    for (const l of level.lines) scaleLine(l, sx, sy);
   });
 }
 
 export const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
-
-/** Limits a move (dx, dy) of a whole line so both ends stay inside the level. */
-export function clampLineDelta(line, dx, dy, width, height) {
-  return {
-    dx: clamp(dx, Math.max(-line.x1, -line.x2), Math.min(width - line.x1, width - line.x2)),
-    dy: clamp(dy, Math.max(-line.y1, -line.y2), Math.min(height - line.y1, height - line.y2)),
-  };
-}
 
 /** Moves the selected object by (dx, dy), keeping it inside the level. */
 export function nudgeSelected(dx, dy) {
@@ -143,11 +131,8 @@ export function nudgeSelected(dx, dy) {
       o.x = clamp(o.x + dx, 0, level.width);
       o.y = clamp(o.y + dy, 0, level.height);
     } else {
-      const d = clampLineDelta(o, dx, dy, level.width, level.height);
-      o.x1 += d.dx;
-      o.x2 += d.dx;
-      o.y1 += d.dy;
-      o.y2 += d.dy;
+      const d = clampDelta(o, dx, dy, level.width, level.height);
+      translate(o, d.dx, d.dy);
     }
   });
 }

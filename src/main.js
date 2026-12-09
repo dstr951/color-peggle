@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
-import { W, H } from './game/rules.js';
-import { Play } from './game/scene.js';
+import { W, H, TOUCH, PORTRAIT } from './game/rules.js';
+import { Play, KEY } from './game/scene.js';
 import { Tutorial } from './game/tutorial.js';
 import { LevelSelect } from './game/select.js';
 import { loadSaved, buildPanel } from './panel.js';
@@ -9,13 +9,13 @@ loadSaved();   // values changed on the settings panel, kept in this browser
 buildPanel();
 // Phones: the settings panel starts closed (it opens as a sheet from the ⚙ button)
 if (matchMedia('(max-width: 760px), (max-height: 500px)').matches) document.body.classList.add('no-panel');
-// phone held upright: the colour buttons go in the free space under the board (#touchbar, driven by the play scene)
-const portrait = () => {
-  const touch = matchMedia('(pointer: coarse)').matches, boardW = Math.min(innerWidth, innerHeight * 1000 / 920);
-  document.body.classList.toggle('portrait', touch && innerHeight > innerWidth * 1.15);
-  document.body.classList.toggle('side', touch && innerHeight <= innerWidth * 1.15 && (innerWidth - boardW) / 2 >= 90); // room for a button column
-};
-portrait(); addEventListener('resize', portrait);
+// Phones: the game is laid out for the screen's shape when it starts (src/game/rules.js). Turning the phone
+// between upright and sideways starts it again in the new shape, on the same level.
+if (TOUCH) addEventListener('resize', () => {
+  if ((innerHeight > innerWidth * 1.15) === PORTRAIT) return;
+  try { sessionStorage.setItem('splatter.level', String(KEY.scene?.li ?? '')); } catch { /* optional */ }
+  location.reload();
+});
 // Full screen button, only where the browser allows it
 const fs = document.getElementById('fs-toggle');
 if (document.fullscreenEnabled || document.webkitFullscreenEnabled) {

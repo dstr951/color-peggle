@@ -31,6 +31,7 @@ Always **activate in the same command** you run npm/npx in. Activation doesn't c
 - `npm run build`: production build to `dist/`. Use it to check that changes compile.
 - `npm run preview`: serve `dist/`
 
+- `npm test`: Vitest unit tests in `tests/` (pure logic)
 - `npm run validate-levels`: check every level in `src/levels/` against the schema and the extra rules
 - `npm run editor`: start the level editor's dev server (see below)
 
