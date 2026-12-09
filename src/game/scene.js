@@ -151,8 +151,8 @@ export class Play extends Phaser.Scene {
   menu() { this.scene.start('select', { level: this.li }); }
   goto(i) { this.scene.restart({ level: ((i % LEVELS.length) + LEVELS.length) % LEVELS.length }); }
 
-  aimAt(p) { // aim before the shot and while charging it
-    if (this.state !== 'aim' && this.state !== 'charge') return;
+  aimAt(p) { // aim before the shot, while charging it and while the ball flies (aiming the next one; no second ball)
+    if (this.state !== 'aim' && this.state !== 'charge' && this.state !== 'fly') return;
     let a = Math.atan2(p.y - LY, p.x - this.cx);
     if (a < 0) a = p.x < this.cx ? Math.PI : 0;
     this.aim = Phaser.Math.Clamp(a, 0.1, Math.PI - 0.1);
@@ -457,7 +457,7 @@ export class Play extends Phaser.Scene {
     this.bucket = W / 2 + (500 - R.bw / 2 - 40) * Math.sin(this.t * 0.0008); // moves across the play field only
     this.cx = LX + R.cannonSweep * Math.sin(this.t / 1000 * R.cannonSpeed);
     const turn = (HELD.ArrowLeft ? 1 : 0) - (HELD.ArrowRight ? 1 : 0); // held arrows turn the cannon smoothly
-    if (turn && (this.state === 'aim' || this.state === 'charge')) {
+    if (turn && (this.state === 'aim' || this.state === 'charge' || this.state === 'fly')) {
       this.ptr = null; // the keyboard has the cannon until the mouse moves again
       this.aim = Phaser.Math.Clamp(this.aim + turn * R.aimSpeed * delta / 1000, 0.1, Math.PI - 0.1);
     }
