@@ -79,11 +79,11 @@ Levels follow `docs/level-format.md` (build them with `npm run editor`), checked
 
 ## Keys
 Hold and release to shoot (click, finger, or Enter) · Space / right-click: next colour · 1–9: pick a colour · ←/→ and Enter: aim and shoot ·
-R: restart · N / P: next / previous level.
+R: restart · N / P: next / previous level · Esc: back to the level select.
 
 ## What is fixed and what the level decides
 
-**Fixed by the game (same in every level; numbers in `src/game/rules.js`):** gravity, ball and peg size,
+**Fixed by the game (same in every level; numbers in `src/game-rules.js`):** gravity, ball and peg size,
 same colour pushes / other colour pulls (range and strength), bounce, the ball taking a peg's colour,
 3 colour changes per shot, 10 balls, the charged shot (min/max speed, charge time), the sliding cannon,
 the moving tray (free ball), points, combo, star thresholds, what each peg type does, dead buckets.
@@ -92,10 +92,13 @@ the moving tray (free ball), points, combo, star thresholds, what each peg type 
 how many colours the level uses (`max_colors`), and the lines (walls, funnels, ramps).
 
 How this shapes level design:
-- Changing a number in `rules.js` changes **every** level at once. Retune there first, then check each level still plays.
+- Changing a number in `src/game-rules.js` changes **every** level at once. Retune there first, then check each level still plays.
 - The charged shot means the level controls *where* the ball can reach: a target placed low and far needs a
   full charge, one near the cannon a tap. Design shots that need a weak, a medium and a strong shot.
 - Dead buckets are the level's permanent obstacles: they stay, so use them to guard targets, build gates and
   bumpers, or make a corridor the ball must pass. They do not need to be cleared and do not cost stars.
 - Colour placement decides the forces: put targets next to an other-colour peg to pull the ball in, or among
   same-colour pegs to push it away, so the player must change colour to reach them.
+
+The game opens on the level select: one card per playable file in `src/levels/` (sorted by file name), with a
+preview and the best stars and score on this device. Click a card, or use the arrow keys and Enter.

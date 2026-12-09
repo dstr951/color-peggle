@@ -61,3 +61,12 @@ for (const path of Object.keys(files).sort()) {
 // balls (so "normal" and any type the rules file does not list). It never breaks: it stays and only bounces.
 export const isDead = p => RULES.neutral.deadBuckets && !p.color && !pegRule(p.type).mustClear && !(pegRule(p.type).extraBalls > 0);
 export const playOf = lv => ({ ...lv, pegs: lv.pegs.map(p => ({ ...p, gone: false, pulse: 0, dead: isDead(p), hp: Math.max(1, pegRule(p.type).hits), cool: 0 })) });
+
+// Best result per level file, kept in localStorage: { [file]: { stars, score } }
+const STORE = 'color-peggle.best';
+export const loadBest = () => { try { return JSON.parse(localStorage.getItem(STORE)) || {}; } catch { return {}; } };
+export function saveBest(file, stars, score) {
+  const all = loadBest(), old = all[file] || { stars: 0, score: 0 };
+  all[file] = { stars: Math.max(old.stars, stars), score: Math.max(old.score, score) };
+  try { localStorage.setItem(STORE, JSON.stringify(all)); } catch { /* storage is optional */ }
+}
