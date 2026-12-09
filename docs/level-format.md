@@ -46,7 +46,7 @@ No other fields are allowed, at the top level or on pegs and lines, so a typo li
 | Field | Required | Type | Meaning |
 |---|---|---|---|
 | `x`, `y` | yes | number | Center of the peg. |
-| `type` | yes | non-empty string | Kind of peg, e.g. `normal`, `target`, `bonus`. The game defines the full list of types. |
+| `type` | yes | non-empty string | Kind of peg, e.g. `normal`, `target`, `bonus`, `changer` (breaking it changes the ball to its colour). The game defines the full list of types. |
 | `color` | yes | integer | Color ID. See [Colors](#colors). |
 
 A peg is a point. The level doesn't set its size: the game draws it and decides its radius.

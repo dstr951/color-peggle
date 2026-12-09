@@ -39,10 +39,10 @@
       "minimum": 0
     },
     "type": {
-      "description": "Object kind, e.g. normal, target, bonus.",
+      "description": "Object kind, e.g. normal, target, bonus, changer (breaking a changer turns the ball into its colour).",
       "type": "string",
       "minLength": 1,
-      "examples": ["normal", "target", "bonus"]
+      "examples": ["normal", "target", "bonus", "changer"]
     },
     "peg": {
       "type": "object",

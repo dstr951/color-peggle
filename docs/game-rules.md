@@ -12,10 +12,10 @@ what counts for stars, and how many points each thing is worth. Change a value t
 | `physics` | gravity, charged-shot speeds (`launchMin`, `launchMax`, `chargeTime`), speed cap, sizes, bounciness |
 | `colorForce` | what same / different colours do (`'push'`, `'pull'`, `'none'`), the force factor for each pair of colours (`differences`), pull range and push range, strength, on/off |
 | `ball` | balls per level, does the ball take the peg's colour, colour changes per shot |
-| `pegTypes` | for each level `type` (`normal`, `target`, `bonus`, or any new one): points, hits to break, must-clear, extra balls, counts for stars |
+| `pegTypes` | for each level `type` (`normal`, `target`, `bonus`, `changer`, or any new one): points, hits to break, extra balls, changes the ball's colour |
 | `neutral` | how much neutral (colour 0) pegs are worth and whether they count for stars |
 | `scoring` | same-colour multiplier, combo, points per leftover ball |
-| `stars` | share of counted pegs for star 2 and star 3 |
+| `stars` | score goal for star 2 and star 3, as a multiple of the level's base points |
 | `cannon`, `catcher`, `feel` | sliding cannon, the free-ball tray, slow motion, bucket size |
 
 A new peg type needs only a line in `pegTypes`, and the level designer can use it in `"type"` right away.
@@ -28,8 +28,10 @@ Levels follow `docs/level-format.md` (build them with `npm run editor`), checked
   its picture and its paint colour (sampled from that picture): 0 empty bucket (no paint), 1 red `#ca0101`,
   2 blue `#002b9c`, 3 yellow `#ffb92e`, 4 green `#6eff00`. A paint whose `color` is `null` throws no splash.
   A level's `max_colors` can be at most the highest ID in `paints`; a level above it is skipped.
-- The ball always has one of the level's colours. Before the shot: Space, mouse wheel or keys 1–9.
-  During the flight: Space or click, as often as you like.
+- The ball always has one of the level's colours. You pick it **before the shot only** (Space, mouse wheel, keys 1–9
+  or the colour dots); a big "YOUR COLOR" ball beside the cannon shows it. In flight the colour can't be changed by the
+  player: only breaking a **colour-changer** bucket (type `changer`, drawn with a pulsing ring) turns the ball into that
+  bucket's colour (`features.colorChangeAfterHit`, `ball.afterHit`), with a flash, a "→ RED" popup and a sound.
 
 ## Physics (mixed)
 - Gravity pulls the ball down.
@@ -42,13 +44,12 @@ Levels follow `docs/level-format.md` (build them with `npm run editor`), checked
 - **A different colour pulls** the ball, and **the more different the colours, the harder the pull**
   (the opposite side of the wheel pulls hardest; with 2 or 3 colours every pair is "most different").
 - Neutral pegs have no force.
-- **Dead buckets**: a neutral peg (colour `0`) whose type is not must-clear and gives no balls (e.g. `normal`) is an empty, colourless bucket. It does nothing:
-  no force, no points, no colour change, and it is **not used up** — it stays for the whole level and only bounces
-  the ball (`neutral.deadBuckets` in `src/game-rules.js`; `false` makes them break like before). It does not count for stars.
-  A neutral `target` or `bonus` is not dead: it vanishes when hit like any other peg.
-- **Every peg except a dead bucket disappears the moment it is hit.**
-- **After breaking a coloured bucket the ball changes colour** (switch `features.colorChangeAfterHit`; how: `ball.afterHit` =
-  `peg` the bucket's colour, `next` the next colour, `random` another colour, `keep` no change), so the forces change mid-flight.
+- **Empty (colour `0`) buckets are regular buckets now**: no force, no colour, half points, they break on the first hit
+  like any other. (`neutral.deadBuckets: true` brings back the old indestructible obstacle.)
+- **Every bucket disappears the moment it is hit.**
+- **Only a colour-changer bucket (`type: "changer"`) changes the ball's colour** when it breaks (switch
+  `features.colorChangeAfterHit`; how: `ball.afterHit` = `peg` the bucket's colour, `next` the next colour, `random`
+  another colour, `keep` no change), so the forces change mid-flight. Levels are built around where the changers are.
 - You can keep aiming while the shot charges.
 - Level lines are walls: the ball bounces off them.
 
@@ -61,7 +62,7 @@ Levels follow `docs/level-format.md` (build them with `npm run editor`), checked
 - Pegs and the ball are Gura's sprites in his colours: `assets/bucket_<colour>_0001.png`, `assets/ball_<colour>_0001.png`.
   Colour ids: 0 blank, 1 red #ca0101, 2 blue #002b9c, 3 yellow #ffb92e, 4 green #6eff00 (ids above 4: blank art tinted).
   A dead bucket is his blank bucket, darkened. Size: `feel.pegSprite`.
-- A paint tray moves along the bottom: catch the ball in it for a free ball.
+- A paint tray moves along the bottom: catch the ball in it and the ball rides back up to the cannon (about 0.65 s), then you get a free ball.
 
 ## Look
 - **Outline** (`feel.outlineBlack` + `feel.outlineWhite`, px): the ball and every bucket get a black line hugging the picture and a white line around it, so they stand out over paint splashes and the wall. 0 and 0 turns it off.
@@ -87,8 +88,9 @@ Levels follow `docs/level-format.md` (build them with `npm run editor`), checked
 ## Peg types
 | `type` | Effect |
 |---|---|
-| `target` | Must all be cleared to win the level (white ring). If a level has no targets, every coloured peg counts. |
+| `target` | 300 points (every bucket must be cleared to win, targets or not). |
 | `normal` | Points. |
+| `changer` | Points, and the ball takes this bucket's colour when it breaks (pulsing ring). |
 | `bonus` | More points and +1 ball (gold star). |
 | anything else | Treated as `normal`. |
 
@@ -103,11 +105,15 @@ Levels follow `docs/level-format.md` (build them with `npm run editor`), checked
 - **Combo ping** (`features.comboTone`, volume `feel.comboToneVolume`; needs `features.sound` and `scoring.combo.enabled`): every bucket a shot breaks
   plays a short bell-like ping, and each ping is higher than the last: one semitone per hit (up to two octaves), with an extra lift at each
   tier and at the jackpot. A new shot starts again from the low ping. Switched off, the old plain blip plays instead.
-- 10 balls per level. The moving bucket at the bottom gives a free ball.
-- Stars: 1 = all targets cleared, 2 = 70% of all pegs cleared, 3 = 95% (dead buckets are not counted).
+- 10 balls per level. The moving tray at the bottom gives a free ball.
+- **Winning**: clear **every** bucket. The level ends the moment the last bucket breaks (the ball does not have to land).
+  Out of balls with a bucket left = **LEVEL FAILED**, 0 stars.
+- **Stars**: 1 = every bucket cleared, 2 and 3 = final score (with the leftover-ball bonus) of at least `stars.two` and
+  `stars.three` times the level's base points (sum of every bucket's plain points; defaults ×3 and ×6). The goals are
+  shown in the top bar and on the result screen.
 
 ## Keys
-Hold and release to shoot (click, finger, or Enter) · Space / right-click: next colour · 1–9: pick a colour · hold ←/→ to turn the cannon (it takes over from the mouse until the mouse moves; speed `cannon.aimSpeed`), Enter to shoot ·
+Hold and release to shoot (click, finger, or Enter) · Space / right-click: next colour (before the shot) · 1–9: pick a colour · hold ←/→ to turn the cannon (it takes over from the mouse until the mouse moves; speed `cannon.aimSpeed`), Enter to shoot ·
 R: restart · N / P: next / previous level · Esc: back to the level select.
 
 ## What is fixed and what the level decides
@@ -124,10 +130,10 @@ How this shapes level design:
 - Changing a number in `src/game-rules.js` changes **every** level at once. Retune there first, then check each level still plays.
 - The charged shot means the level controls *where* the ball can reach: a target placed low and far needs a
   full charge, one near the cannon a tap. Design shots that need a weak, a medium and a strong shot.
-- Dead buckets are the level's permanent obstacles: they stay, so use them to guard targets, build gates and
-  bumpers, or make a corridor the ball must pass. They do not need to be cleared and do not cost stars.
-- Colour placement decides the forces: put targets next to an other-colour peg to pull the ball in, or among
-  same-colour pegs to push it away, so the player must change colour to reach them.
+- Walls (lines) are the only permanent obstacles now. Every bucket must be cleared.
+- The player only chooses the starting colour; after that **the changer buckets steer the ball's colour**. Put a
+  changer where its colour makes the route to the next buckets (pull) possible, or where it pushes the ball away
+  from a bucket of its own colour. Mark about 1 in 4 coloured buckets as `changer` (type in the level file / editor).
 
 The game opens on the level select: one card per playable file in `src/levels/` (sorted by file name), with a
 preview and the best stars and score on this device. Click a card, or use the arrow keys and Enter.
