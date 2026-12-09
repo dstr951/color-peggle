@@ -42,7 +42,7 @@ export class LevelSelect extends Phaser.Scene {
       const x = (W - inRow * CW - (inRow - 1) * GAP) / 2 + (i % COLS) * (CW + GAP), y = TOP + Math.floor(i / COLS) * (CH + GAP);
       const g = this.add.graphics();
       this.preview(g, lv, x, y);
-      this.add.text(x + 12, y + PH + 10, `${i + 1}. ${lv.name.toUpperCase()}`, { ...st, fontSize: TOUCH ? '26px' : '17px' });
+      this.add.text(x + 12, y + PH + 10, `LEVEL ${i + 1}`, { ...st, fontSize: TOUCH ? '26px' : '17px' });
       const b = best[lv.file];
       const sg = this.add.graphics();
       const sy = y + PH + (TOUCH ? 62 : 46), sr = TOUCH ? 13 : 9;

@@ -72,14 +72,28 @@ const trayPage = () => ({
   draw: drawTray, wide: true,
 });
 
+// Page: only a bucket with a ring changes your color (to its own); the colour can't be changed in flight
+const changerPage = () => ({
+  texts: [[0, -300, 'Ringed buckets change your color'], [0, 230, 'Break one and the ball takes its color.\nClear every bucket to win!']],
+  draw: (g, cx, cy, t) => {
+    const pulse = Math.sin(t * 5) * 1.5, c = colorOf(3);
+    g.fillStyle(c, 1).fillCircle(cx, cy, 26); g.lineStyle(5, WHITE, 1).strokeCircle(cx, cy, 36 + pulse); g.lineStyle(3, c, 1).strokeCircle(cx, cy, 36 + pulse);
+    const k = (t % 2.2) / 2.2, y = cy - 170 + k * 170, hit = y >= cy - 40;
+    const bx = hit ? cx + 90 : cx, by = hit ? cy - 30 : y;
+    g.fillStyle(hit ? c : colorOf(1), 1).fillCircle(bx, by, 15).lineStyle(3, WHITE, 1).strokeCircle(bx, by, 15);
+  },
+});
+
 const PAGES = () => [
-  { texts: [[-330, 0, 'Left click to shoot,\nhold for a stronger shot'], [330, 0, 'Right click to change colors,\neven midair!']], draw: (g, cx, cy) => drawMouse(g, cx, cy, null) },
+  { texts: [[-330, 0, 'Left click to shoot,\nhold for a stronger shot'], [330, 0, 'Right click to pick a color\nbefore the shot']], draw: (g, cx, cy) => drawMouse(g, cx, cy, null) },
   forcePage(),
+  changerPage(),
   ...(RULES.catcher.enabled ? [trayPage()] : []),
 ];
 const TOUCH_PAGES = () => [
-  { texts: [[-330, 0, 'Touch the board to aim,\nhold for a stronger shot'], [330, 0, 'Tap a color button to change\ncolors, even midair!']], draw: () => {} },
+  { texts: [[-330, 0, 'Touch the board to aim,\nhold for a stronger shot'], [330, 0, 'Tap a color button to pick\nyour color before the shot']], draw: () => {} },
   forcePage(),
+  changerPage(),
   ...(RULES.catcher.enabled ? [trayPage()] : []),
 ];
 
