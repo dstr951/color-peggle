@@ -597,3 +597,19 @@ export class Play extends Phaser.Scene {
     this.tScore.setText(this.score.toLocaleString('en'));
   }
 }
+
+// Keyboard: Space next colour · 1-9 pick colour · hold Enter to charge, release to shoot · ←/→ aim · R restart · N/P next/previous level · Esc level select
+window.addEventListener('keydown', e => {
+  const sc = KEY.scene; if (!sc) return;
+  if (e.code === 'Escape') { sc.menu(); return; }
+  if (sc.state === 'none') return;
+  if (e.code === 'Space') { e.preventDefault(); sc.cycle(); }
+  else if (/^Digit[1-9]$/.test(e.code)) sc.setColor(+e.code.slice(5));
+  else if (e.code === 'KeyR') sc.goto(sc.li);
+  else if (e.code === 'KeyN') sc.goto(sc.li + 1);
+  else if (e.code === 'KeyP') sc.goto(sc.li - 1);
+  else if (e.code === 'Enter' && !e.repeat) sc.startCharge();
+  else if (e.code === 'ArrowLeft' && (sc.state === 'aim' || sc.state === 'charge')) sc.aim = Math.min(Math.PI - 0.1, sc.aim + 0.03);
+  else if (e.code === 'ArrowRight' && (sc.state === 'aim' || sc.state === 'charge')) sc.aim = Math.max(0.1, sc.aim - 0.03);
+});
+window.addEventListener('keyup', e => { if (e.code === 'Enter') KEY.scene?.release(); });
