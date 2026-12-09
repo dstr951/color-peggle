@@ -62,9 +62,6 @@ export class Play extends Phaser.Scene {
   create() {
     KEY.scene = this;
     this.tone = new ComboTone();
-    const hush = () => this.tone.stop();           // the game pauses when its tab is hidden: so must the tone
-    this.game.events.on('hidden', hush);
-    this.events.once('shutdown', () => { hush(); this.game.events.off('hidden', hush); });
     const bg = this.add.graphics();
     bg.fillStyle(WALL, 1).fillRect(0, 0, W, H);
     if (!LEVELS.length) return this.noLevels();
@@ -327,7 +324,6 @@ export class Play extends Phaser.Scene {
     const S = RULES.scoring, same = p.color && p.color === this.ball.color;
     const base = Math.round(rule.points * (p.color ? 1 : RULES.neutral.pointsMultiplier));
     this.comboStep(p.x, p.y);
-    this.tone.update(this.hits, this.tier, this.jackpot);
     const mult = this.comboMult() * (same ? S.sameColorMultiplier : 1);
     const pts = Math.round(base * mult);
     this.score += pts;
@@ -340,7 +336,8 @@ export class Play extends Phaser.Scene {
     this.burst(p.x, p.y, lerpColor(col, 0xffffff, 0.6), big ? 12 : 6, 260);
     if (big) this.burst(p.x, p.y, colorOf(this.ball.color), 14, 520, true);
     this.splash(p.x, p.y, paintOf(p.color), vx, vy);
-    beep(262 * 2 ** (Math.min(this.hits, 24) / 12), 0.12, 'triangle', 0.1);
+    if (this.tone.enabled) this.tone.ping(this.hits, this.tier, this.jackpot); // rising ping (combo-tone.js)
+    else beep(262 * 2 ** (Math.min(this.hits, 24) / 12), 0.12, 'triangle', 0.1);
     if (rule.extraBalls > 0) { this.balls += rule.extraBalls; this.pop(p.x, p.y - 50, `+${rule.extraBalls} BALL`, '#ffb703', 24); beep(880, 0.2, 'sine', 0.1); }
     this.shake(big ? 110 : 40, big ? 0.004 : 0.0012);
     if (p.color) this.afterHit(p.color);
@@ -408,7 +405,7 @@ export class Play extends Phaser.Scene {
   }
   targetsLeft() { return this.targets.filter(p => !p.gone); }
   endTurn(free) {
-    this.ball = null; this.lastDrip = null; this.tBig.setAlpha(0); this.tone.stop();
+    this.ball = null; this.lastDrip = null; this.tBig.setAlpha(0);
     if (this.shotPts) { this.pop(W - 70, 112, '+' + this.shotPts.toLocaleString('en'), '#2b2722', 20, true); this.shotPts = 0; }
     if (free) { this.balls += RULES.catcher.freeBalls; this.pop(this.bucket, this.by - 34, 'FREE BALL', '#ffb703', 24); beep(660, 0.25, 'sine', 0.12); }
     if (!this.targetsLeft().length) this.over(true);
@@ -448,7 +445,6 @@ export class Play extends Phaser.Scene {
   }
   update(time, delta) {
     if (this.state === 'none') return;
-    this.tone.sync();
     this.paintRT.setAlpha(R.paintOnWall);
     if (this.pxNow !== R.px) { // pixel look switched: crisp (nearest) or smooth sprite scaling
       this.pxNow = R.px; const m = R.px ? Phaser.Textures.FilterMode.NEAREST : Phaser.Textures.FilterMode.LINEAR;
