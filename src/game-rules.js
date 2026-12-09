@@ -29,8 +29,14 @@ export const RULES = {
     enabled: true,           // false = no pull or push at all, plain bouncing game
     sameColor: 'push',       // what a peg of the ball's own colour does: 'push' | 'pull' | 'none'
     differentColor: 'pull',  // what a peg of another colour does:      'push' | 'pull' | 'none'
-    differenceMatters: true, // true: the more different the two colours, the stronger the force
-    leastDifferent: 0.45,    //   force factor for the most similar pair (the most different pair = 1)
+    // Force factor (0..1) when a peg of colour B acts on a ball of colour A: differences[A][B]. It scales the
+    // force and both caps. A ball and peg of the same colour always use 1. A pair not listed also uses 1.
+    differences: {
+      1: { 2: 1, 3: 1, 4: 1 },
+      2: { 1: 1, 3: 1, 4: 1 },
+      3: { 1: 1, 2: 1, 4: 1 },
+      4: { 1: 1, 2: 1, 3: 1 },
+    },
     range: 140,              // px; pegs further away do nothing
     strength: 6e6,           // overall strength; falls off with distance²
     softening: 220,          // keeps the force finite very close to a peg

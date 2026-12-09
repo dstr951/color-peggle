@@ -6,7 +6,7 @@ import { RULES } from './game-rules.js';
 import { syncR } from './game/rules.js';
 import { KEY } from './game/scene.js';
 
-const STORE = 'splatter.rules.v5'; // bump when the defaults change so old saved values do not hide them
+const STORE = 'splatter.rules.v6'; // bump when the defaults change so old saved values do not hide them
 const DEFAULTS = structuredClone(RULES);
 
 // slider ranges [min, max, step]; anything not listed gets 0 .. 2× its default
@@ -15,7 +15,7 @@ const RANGE = {
   'physics.chargeTime': [0.2, 3, 0.05], 'physics.maxSpeed': [300, 3000, 10], 'physics.ballRadius': [4, 24, 1],
   'physics.pegRadius': [6, 30, 1], 'physics.wallThickness': [2, 20, 1],
   'physics.pegBounce': [0, 1.2, 0.01], 'physics.wallBounce': [0, 1.2, 0.01], 'physics.edgeBounce': [0, 1.2, 0.01],
-  'colorForce.leastDifferent': [0, 1, 0.01], 'colorForce.range': [0, 500, 5], 'colorForce.strength': [0, 3e7, 1e5],
+  'colorForce.range': [0, 500, 5], 'colorForce.strength': [0, 3e7, 1e5],
   'colorForce.softening': [10, 3000, 10], 'colorForce.maxPull': [0, 6000, 50], 'colorForce.maxPush': [0, 3000, 50],
   'ball.perLevel': [1, 30, 1], 'ball.stuckSeconds': [0.2, 5, 0.1],
   'neutral.pointsMultiplier': [0, 2, 0.05], 'scoring.sameColorMultiplier': [1, 5, 0.5], 'scoring.comboEvery': [1, 20, 1],
@@ -26,7 +26,7 @@ const RANGE = {
   'feel.particles': [0, 6, 0.25], 'feel.paintOnWall': [0, 1, 0.05], 'feel.pixelSize': [1, 8, 1], 'feel.outlineBlack': [0, 6, 1], 'feel.outlineWhite': [0, 6, 1], 'feel.trailLength': [2, 60, 1], 'feel.paintTrailWidth': [2, 30, 1], 'feel.paintTrailGap': [2, 60, 1], 'feel.paintTrailStrength': [0, 1, 0.05], 'feel.paintTrailLighten': [0, 1, 0.05], 'feel.paintTrailPixel': [0, 6, 1], 'feel.skeins': [0, 12, 1], 'feel.skeinLength': [20, 500, 10], 'feel.dripAmount': [0, 1, 0.05], 'feel.blackAndWhite': [0, 1, 0.05],
 };
 const POINTS = [0, 2000, 50], HITS = [1, 5, 1], EXTRA = [0, 5, 1];
-const rangeOf = (path, v) => RANGE[path] || (path.endsWith('.points') ? POINTS : path.endsWith('.hits') ? HITS
+const rangeOf = (path, v) => RANGE[path] || (path.startsWith('colorForce.differences.') ? [0, 1, 0.05] :path.endsWith('.points') ? POINTS : path.endsWith('.hits') ? HITS
   : path.endsWith('.extraBalls') ? EXTRA : [0, Math.max(1, v * 2), Number.isInteger(v) ? 1 : 0.01]);
 // changing these only shows on a fresh level, so the level restarts when you let go
 const RESTART = /^(ball\.perLevel|feel\.pegSprite|neutral\.deadBuckets|pegTypes\.)/;

@@ -11,11 +11,3 @@ export const colorOf = id => paintOf(id) ?? NEUTRAL;
 // Every paint colour, for rainbow bursts and confetti
 export const HUES = Object.values(RULES.paints).filter(p => p.color != null).map(p => hex(p.color));
 export const css = n => '#' + n.toString(16).padStart(6, '0');
-
-// 0 = same colour (or neutral), 1 = opposite side of the level's wheel.
-export function difference(a, b, n) {
-  if (!a || !b || a === b) return 0;
-  if (n <= 3) return 1;
-  const d = Math.abs(a - b), c = Math.min(d, n - d);
-  return c / Math.floor(n / 2);
-}

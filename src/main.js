@@ -7,7 +7,7 @@ import { loadSaved, buildPanel } from './panel.js';
 loadSaved();   // values changed on the settings panel, kept in this browser
 buildPanel();
 
-// Rules: src/game-rules.js (+ panel.js: the settings panel beside the game) · Code map: game/select.js (level select, first screen) · game/rules.js (layout) · game/physics.js (ball movement) · game/colors.js (colour IDs, difference)
+// Rules: src/game-rules.js (+ panel.js: the settings panel beside the game) · Code map: game/select.js (level select, first screen) · game/rules.js (layout) · game/physics.js (ball movement) · game/colors.js (colour IDs)
 //           game/scene.js (turns, scoring, drawing) · game/levels.js (loads src/levels/*.json, docs/level-format.md)
 const start = () => new Phaser.Game({
   type: Phaser.AUTO, parent: 'game', width: W, height: H, backgroundColor: '#ddd6cd', disableContextMenu: true,

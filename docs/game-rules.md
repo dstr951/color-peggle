@@ -10,7 +10,7 @@ what counts for stars, and how many points each thing is worth. Change a value t
 | Section in `src/game-rules.js` | Decides |
 |---|---|
 | `physics` | gravity, charged-shot speeds (`launchMin`, `launchMax`, `chargeTime`), speed cap, sizes, bounciness |
-| `colorForce` | what same / different colours do (`'push'`, `'pull'`, `'none'`), whether colour difference matters, range and strength, on/off |
+| `colorForce` | what same / different colours do (`'push'`, `'pull'`, `'none'`), the force factor for each pair of colours (`differences`), range and strength, on/off |
 | `ball` | balls per level, does the ball take the peg's colour, colour changes per shot |
 | `pegTypes` | for each level `type` (`normal`, `target`, `bonus`, or any new one): points, hits to break, must-clear, extra balls, counts for stars |
 | `neutral` | how much neutral (colour 0) pegs are worth and whether they count for stars |
