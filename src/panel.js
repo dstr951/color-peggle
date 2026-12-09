@@ -6,7 +6,7 @@ import { RULES } from './game-rules.js';
 import { syncR } from './game/rules.js';
 import { KEY } from './game/scene.js';
 
-const STORE = 'splatter.rules.v7'; // bump when the defaults change so old saved values do not hide them
+const STORE = 'splatter.rules.v8'; // bump when the defaults change so old saved values do not hide them
 const DEFAULTS = structuredClone(RULES);
 
 // slider ranges [min, max, step]; anything not listed gets 0 .. 2× its default
@@ -23,7 +23,7 @@ const RANGE = {
   'scoring.combo.tier1Hits': [1, 40, 1], 'scoring.combo.tier2Hits': [1, 40, 1], 'scoring.combo.tier3Hits': [1, 40, 1], 'scoring.combo.jackpotHits': [0, 60, 1],
   'scoring.combo.tier1Multiplier': [1, 10, 0.5], 'scoring.combo.tier2Multiplier': [1, 15, 0.5], 'scoring.combo.tier3Multiplier': [1, 25, 0.5], 'scoring.combo.jackpotMultiplier': [1, 10, 0.5],
   'scoring.leftoverBallPoints': [0, 5000, 100],
-  'stars.two': [0, 1, 0.01], 'stars.three': [0, 1, 0.01],
+  'stars.two': [0, 20, 0.5], 'stars.three': [0, 30, 0.5],
   'cannon.sweep': [0, 450, 5], 'cannon.speed': [0, 2, 0.05], 'cannon.aimSpeed': [0.3, 4, 0.1], 'catcher.width': [40, 400, 5], 'catcher.freeBalls': [0, 5, 1],
   'feel.lastTargetSlowmo': [0.05, 1, 0.05], 'feel.slowmoRadius': [0, 400, 5], 'feel.pegSprite': [16, 64, 1],
   'feel.particles': [0, 6, 0.25], 'feel.paintOnWall': [0, 1, 0.05], 'feel.pixelSize': [1, 8, 1], 'feel.outlineBlack': [0, 6, 1], 'feel.outlineWhite': [0, 6, 1], 'feel.trailLength': [2, 60, 1], 'feel.paintTrailWidth': [2, 30, 1], 'feel.paintTrailGap': [2, 60, 1], 'feel.paintTrailStrength': [0, 1, 0.05], 'feel.paintTrailLighten': [0, 1, 0.05], 'feel.paintTrailPixel': [0, 6, 1], 'feel.skeins': [0, 12, 1], 'feel.skeinLength': [20, 500, 10], 'feel.dripAmount': [0, 1, 0.05], 'feel.blackAndWhite': [0, 1, 0.05],

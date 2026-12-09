@@ -68,6 +68,13 @@ for (const path of Object.keys(files).sort()) {
 // A dead bucket (RULES.neutral.deadBuckets): neutral colour and a type that is not must-clear and gives no
 // balls (so "normal" and any type the rules file does not list). It never breaks: it stays and only bounces.
 export const isDead = p => RULES.neutral.deadBuckets && !p.color && !pegRule(p.type).mustClear && !(pegRule(p.type).extraBalls > 0);
+// Score needed for stars 2 and 3: RULES.stars × the level's base points (every bucket's plain points, no multipliers)
+export const starScores = pegs => {
+  const base = pegs.reduce((n, p) => n + Math.round(pegRule(p.type).points * (p.color ? 1 : RULES.neutral.pointsMultiplier)), 0);
+  return { two: Math.round(base * RULES.stars.two), three: Math.round(base * RULES.stars.three) };
+};
+// Stars for a finished level: 0 when it was lost, 1 for clearing every bucket, +1 / +1 for the score thresholds
+export const starsFor = (won, score, th) => (won ? 1 + (score >= th.two ? 1 : 0) + (score >= th.three ? 1 : 0) : 0);
 export const playOf = lv => ({ ...lv, pegs: lv.pegs.map(p => ({ ...p, gone: false, pulse: 0, dead: isDead(p), hp: Math.max(1, pegRule(p.type).hits), cool: 0 })) });
 
 // Best result per level file, kept in localStorage: { [file]: { stars, score } }
