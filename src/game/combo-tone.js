@@ -26,10 +26,17 @@ export class ComboTone {
 
   get playing() { return this.voice !== null; }
 
+  /** Is the tone allowed right now? Checked on every hit and every frame, so switching it off silences it at once. */
+  get enabled() {
+    return Boolean(RULES.features.sound && RULES.features.comboTone && RULES.scoring.combo.enabled && RULES.feel.comboToneVolume > 0);
+  }
+
+  /** Call every frame: stops a tone whose switch was turned off mid-shot. */
+  sync() { if (this.voice && !this.enabled) this.stop(); }
+
   /** Call after every bucket the ball breaks, with the shot's hits so far, the tier reached and the jackpot flag. */
   update(hits, tier = 0, jackpot = false) {
-    const on = RULES.features.sound && RULES.features.comboTone && RULES.scoring.combo.enabled && RULES.feel.comboToneVolume > 0;
-    if (!on || hits < 1) { this.stop(); return; }
+    if (!this.enabled || hits < 1) { this.stop(); return; }
     try {
       const ctx = this.getContext();
       if (!ctx) return;

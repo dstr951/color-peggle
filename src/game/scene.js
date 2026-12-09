@@ -62,7 +62,9 @@ export class Play extends Phaser.Scene {
   create() {
     KEY.scene = this;
     this.tone = new ComboTone();
-    this.events.once('shutdown', () => this.tone.stop());
+    const hush = () => this.tone.stop();           // the game pauses when its tab is hidden: so must the tone
+    this.game.events.on('hidden', hush);
+    this.events.once('shutdown', () => { hush(); this.game.events.off('hidden', hush); });
     const bg = this.add.graphics();
     bg.fillStyle(WALL, 1).fillRect(0, 0, W, H);
     if (!LEVELS.length) return this.noLevels();
@@ -446,6 +448,7 @@ export class Play extends Phaser.Scene {
   }
   update(time, delta) {
     if (this.state === 'none') return;
+    this.tone.sync();
     this.paintRT.setAlpha(R.paintOnWall);
     if (this.pxNow !== R.px) { // pixel look switched: crisp (nearest) or smooth sprite scaling
       this.pxNow = R.px; const m = R.px ? Phaser.Textures.FilterMode.NEAREST : Phaser.Textures.FilterMode.LINEAR;

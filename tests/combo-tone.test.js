@@ -85,6 +85,13 @@ describe('ComboTone', () => {
     tone.update(2); RULES.features.comboTone = false; tone.update(3);
     expect(tone.playing).toBe(false);
   });
+  it('sync() silences a playing tone as soon as a switch is turned off (no hit needed)', () => {
+    const ctx = fakeContext(), tone = new ComboTone(() => ctx);
+    tone.update(2); tone.sync();
+    expect(tone.playing).toBe(true);
+    RULES.features.sound = false; tone.sync();
+    expect(tone.playing).toBe(false);
+  });
   it('restarts from the base pitch on the next shot (T4)', () => {
     const ctx = fakeContext(), tone = new ComboTone(() => ctx);
     tone.update(9); tone.stop(); tone.update(1);
