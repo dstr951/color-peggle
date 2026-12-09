@@ -11,6 +11,7 @@ const COLORS = {
   levelBorder: '#555',
   grid: 'rgba(255, 255, 255, 0.07)',
   line: '#d0d0d0',
+  bouncy: '#ff6fc0',
   selected: '#4fc3f7',
   error: '#ff5252',
   text: '#111',
@@ -47,6 +48,9 @@ export function createView(canvas) {
   /** Peg radius in screen px. Only for display: the game decides the real size. */
   const pegRadius = (level) => Math.max(4, (Math.min(level.width, level.height) / 90) * t.s);
 
+  /** Dot radius in screen px. Only for display, like pegRadius. */
+  const dotRadius = (level) => Math.max(3, pegRadius(level) * 0.6);
+
   /** Returns { kind, index, handle? } for what is under screen point (px, py), or null. */
   function hitTest(level, selection, px, py) {
     if (selection?.kind === 'lines') {
@@ -68,6 +72,10 @@ export function createView(canvas) {
     level.pegs.forEach((p, index) => {
       const d = Math.hypot(px - sx(p.x), py - sy(p.y));
       if (d <= r && (!best || d < best.d)) best = { kind: 'pegs', index, d };
+    });
+    (level.dots ?? []).forEach((p, index) => {
+      const d = Math.hypot(px - sx(p.x), py - sy(p.y));
+      if (d <= dotRadius(level) + 3 && (!best || d < best.d)) best = { kind: 'dots', index, d };
     });
     if (!best) {
       const at = toLevel(px, py);
@@ -130,9 +138,20 @@ export function createView(canvas) {
         ctx.stroke();
       }
       path();
-      ctx.strokeStyle = isSelected('lines', i) ? COLORS.selected : COLORS.line;
+      ctx.strokeStyle = isSelected('lines', i) ? COLORS.selected : l.type === 'bouncy' ? COLORS.bouncy : COLORS.line;
       ctx.lineWidth = isSelected('lines', i) ? 4 : 3;
       ctx.stroke();
+    });
+
+    // Dots
+    (level.dots ?? []).forEach((d, i) => {
+      const radius = dotRadius(level);
+      if (invalid.has(`dots:${i}`)) ring(sx(d.x), sy(d.y), radius + 6, COLORS.error, 3);
+      ctx.fillStyle = d.type === 'bouncy' ? COLORS.bouncy : COLORS.line;
+      ctx.beginPath();
+      ctx.arc(sx(d.x), sy(d.y), radius, 0, Math.PI * 2);
+      ctx.fill();
+      if (isSelected('dots', i)) ring(sx(d.x), sy(d.y), radius + 4, COLORS.selected, 2);
     });
 
     // Line being drawn
@@ -196,6 +215,16 @@ export function createView(canvas) {
       ctx.strokeStyle = COLORS.levelBg;
       ctx.lineWidth = 2;
       ctx.stroke();
+    }
+
+    // Ghost dot under the cursor for the Dot tool
+    if (state.tool === 'dot' && state.cursor) {
+      ctx.globalAlpha = 0.4;
+      ctx.fillStyle = COLORS.line;
+      ctx.beginPath();
+      ctx.arc(sx(state.cursor.x), sy(state.cursor.y), dotRadius(level), 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 1;
     }
 
     // Ghost peg under the cursor for the Peg tool

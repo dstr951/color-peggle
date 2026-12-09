@@ -8,6 +8,8 @@ version numbers match `version` in `editor/package.json`.
 
 ### Added
 
+- Dot tool (D): add small round walls, stored in the level's optional `dots` list.
+- Lines and dots have a `type`: `normal` or `bouncy` (drawn pink).
 - Curved lines: select a line and drag the round handle in its middle to bend it, or use **Bend line** / **Straighten line** in the Properties panel. Curves are stored as an optional control point `cx`, `cy` on the line (see `docs/level-format.md`).
 
 ## [0.1.0] - 2026-12-09
