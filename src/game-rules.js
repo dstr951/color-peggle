@@ -137,16 +137,17 @@ export const RULES = {
     confetti: false,         // colourful look: hits throw mixed paint colours, white, gold and confetti; sparkle trail;
                              //   a bigger burst from the cannon the harder the shot; fireworks on a win (off: one-colour drops)
     paintOnWall: true,       // paint splashes stay on the wall
-    paintTrail: false,       // the flying ball paints a line of its colour on the wall, all the way, and it stays
+    paintTrail: true,        // the flying ball paints a line of its colour on the wall, all the way, and it stays
     ballTrail: false,        // a short fading ribbon behind the ball (does not stay)
-    pollock: true,           // Jackson Pollock style: a broken bucket flings long thin skeins of paint (off: Daniel's splash)
-    pollockCanvas: false,    // with pollock: the wall starts with a faint drip painting
+    bigSplash: true,         // a hit bucket throws Daniel's big square splash, which dries pale
+    pollock: true,           // line splashes (Jackson Pollock): a hit bucket also flings long thin skeins of paint, over the big splash
+    pollockCanvas: true,     // with pollock: the wall starts with a faint drip painting
     forceLines: true,        // pulling buckets show a line to the ball, pushing ones a ripple
     scorePopups: true,       // floating "+points" numbers
     screenShake: false,       // the screen shakes on shots and big hits
     sound: true,             // beeps
     comboTone: true,         // each bucket of a combo plays a short ping, each one higher than the last (off = the old plain blip)
-    pixelLook: true,          // light pixel-art look: crisp sprites, paint and particles in small square blocks
+    pixelLook: false,         // light pixel-art look: crisp sprites, paint and particles in small square blocks
   },
 
   // ---- 10. Feel -------------------------------------------------------------------------------------
@@ -157,6 +158,8 @@ export const RULES = {
     pegSprite: 34,           // drawn size of each paint bucket, px
     particles: 4,            // amount of paint particles in explosions and spatter in Daniel's splash (1 = few, 4 = lots)
     paintOnWall: 1,          // how strong the paint left on the wall shows (0 = none, 1 = full); low keeps the board readable
+    splashDry: 0.3,          // big splash: how strong it stays once dry (1 = stays full colour); low keeps the board readable
+    splashDryTime: 1,        // big splash: seconds from full colour to dry (0 = pale at once)
     pixelSize: 3,            // block size of the pixel look, px (2 = fine, 6 = chunky)
     outlineBlack: 1,         // outline around the ball and the buckets: width of the black line next to the picture, px
     outlineWhite: 2,         //   and of the white line around that, px (0 and 0 = no outline); both keep them readable over paint

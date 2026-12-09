@@ -14,7 +14,7 @@ export function syncR() {
     cannonSweep: X.movingCannon ? RULES.cannon.sweep : 0, cannonSpeed: RULES.cannon.speed, aimSpeed: RULES.cannon.aimSpeed,
     lastSlowmo: X.slowmoLastTarget ? E.lastTargetSlowmo : 1, slowmoRadius: E.slowmoRadius, pegSprite: E.pegSprite, outlineBlack: E.outlineBlack, outlineWhite: E.outlineWhite,
     fx: X.explosions ? E.particles : 0, paintOnWall: X.paintOnWall ? E.paintOnWall : 0,
-    splashShift: E.splashMaxShift, splashPaint: E.splashPaint, bigSplashSpeed: E.bigSplashSpeed,
+    splashShift: E.splashMaxShift, splashPaint: E.splashPaint, splashDry: E.splashDry, splashDryTime: E.splashDryTime, bigSplashSpeed: E.bigSplashSpeed,
     bw: RULES.catcher.width, px: X.pixelLook ? Math.max(1, Math.round(E.pixelSize)) : 0,
   });
 }

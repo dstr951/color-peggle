@@ -10,6 +10,7 @@ import { beep, star, disc, dot, snapTo } from './fx.js';
 import { RULES, pegRule, paintRule } from '../game-rules.js';
 import { makeLauncher } from './launcher.js';
 import { ComboTone } from './combo-tone.js';
+import { DryingPaint, LINES_DEPTH } from './drying-paint.js';
 import { TRAY } from './tutorial.js';
 // Gura's art: assets/bucket_<colour>_0001.png and assets/ball_<colour>_0001.png.
 // Which picture a colour ID gets: RULES.paints in src/game-rules.js (the ball uses the ball_ picture of the same colour).
@@ -90,8 +91,9 @@ export class Play extends Phaser.Scene {
     this.th = starScores(this.targets);
 
     // paint that stays on the wall: drawn into this.paint, then stamped onto a texture (so it never piles up as commands)
-    this.paintRT = this.add.renderTexture(0, 0, W, H).setOrigin(0).setAlpha(R.paintOnWall);
+    this.paintRT = this.add.renderTexture(0, 0, W, H).setOrigin(0).setAlpha(R.paintOnWall).setDepth(LINES_DEPTH);   // lines, trail: over the big splashes
     this.paint = this.make.graphics({}, false);
+    this.splashes = new DryingPaint(this, W, H);   // the big splashes have their own layers
     if (RULES.features.pollock && RULES.features.pollockCanvas) this.pollockCanvas();
     const walls = this.add.graphics();
     for (const L of this.lv.lines) {
@@ -290,14 +292,15 @@ export class Play extends Phaser.Scene {
 
   splash(x, y, c, vx = 0, vy = 0) { // paint thrown on the wall
     if (!RULES.features.paintOnWall || c == null) return; // a bucket without paint (RULES.paints color: null) throws nothing
-    this.paintDirty = true;
     // the splash lands past the peg along the ball's direction at impact, further the faster it hit (Daniel)
     const sp = Math.hypot(vx, vy);
     if (sp > 0) { const d = R.splashShift * Math.min(1, sp / R.maxSpeed); x += vx / sp * d; y += vy / sp * d; }
     const big = sp >= R.bigSplashSpeed; // a hard hit throws a bigger splash
-    if (RULES.features.pollock) return this.pollockSplash(x, y, c, big);
-    // otherwise Daniel's square splash: a blot, spatter and drips that run down
-    const pg = this.paint, k = big ? 1.4 : 1;
+    if (RULES.features.bigSplash) this.bigSplash(x, y, c, big);
+    if (RULES.features.pollock) this.pollockSplash(x, y, c, big);
+  }
+  bigSplash(x, y, c, big) { // Daniel's square splash: a blot, spatter and drips that run down
+    const pg = this.make.graphics({}, false), k = big ? 1.4 : 1;
     const sq = (sx, sy, r) => { // square blob at a random angle, r = half the side
       const a = Math.random() * Math.PI / 2, ca = Math.cos(a) * r, sa = Math.sin(a) * r;
       pg.fillPoints([{ x: sx - ca + sa, y: sy - sa - ca }, { x: sx + ca + sa, y: sy + sa - ca },
@@ -314,6 +317,8 @@ export class Play extends Phaser.Scene {
       const dx = x + (Math.random() - 0.5) * 22 * k, len = 18 + Math.random() * 60 * k, w = 2 + Math.random() * 3;
       pg.fillStyle(c, 1); pg.fillRect(dx - w / 2, y, w, len); sq(dx, y + len, w * 0.9);
     }
+    this.splashes.add(pg, x, y, 160 * k); // 150 k = the furthest spatter
+    pg.destroy();
   }
   pop(x, y, str, color, size = 20, plain = false) {
     if (!RULES.features.scorePopups) return;
@@ -467,18 +472,20 @@ export class Play extends Phaser.Scene {
   savePicture() {
     this.flushPaint();
     const file = `color-peggle-${this.lv.file.split('/').pop().replace(/\.json$/, '')}-${Date.now()}.png`;
-    this.paintRT.snapshot(paint => {
-      if (!paint) return console.warn('Save picture: could not read the paint');
+    // bottom to top, as on screen: the dried big splashes, then the lines
+    this.splashes.dried.snapshot(splashes => this.paintRT.snapshot(paint => {
+      if (!splashes || !paint) return console.warn('Save picture: could not read the paint');
       const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
       const x = cv.getContext('2d');
       x.fillStyle = css(WALL); x.fillRect(0, 0, W, H);
+      x.globalAlpha = this.splashes.dried.alpha; x.drawImage(splashes, 0, 0);
       x.globalAlpha = R.paintOnWall; x.drawImage(paint, 0, 0);
       cv.toBlob(blob => {
         if (!blob) return console.warn('Save picture: could not make the PNG');
         const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file; a.click();
         setTimeout(() => URL.revokeObjectURL(a.href), 1000);   // not at once: the download has to start first
       }, 'image/png');
-    });
+    }));
   }
 
   physics(h) {
@@ -492,6 +499,7 @@ export class Play extends Phaser.Scene {
   update(time, delta) {
     if (this.state === 'none') return;
     this.paintRT.setAlpha(R.paintOnWall);
+    this.splashes.sync();
     if (this.pxNow !== R.px) { // pixel look switched: crisp (nearest) or smooth sprite scaling
       this.pxNow = R.px; const m = R.px ? Phaser.Textures.FilterMode.NEAREST : Phaser.Textures.FilterMode.LINEAR;
       for (const k of this.textures.getTextureKeys()) if (/^(bucket|ball)/.test(k)) this.textures.get(k).setFilter(m);
