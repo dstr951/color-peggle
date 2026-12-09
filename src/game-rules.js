@@ -99,6 +99,10 @@ export const RULES = {
     slowmoRadius: 130,       // px
     pegSprite: 34,           // drawn size of each paint bucket, px
     particles: 4,            // amount of paint particles in explosions (1 = few, 4 = lots)
+    splashPaint: 10,        // amount of paint in each hit's splash (1 = the original amount, 2 = double)
+    bigSplashSpeed: 700,     // px/s; a hit at least this fast throws a big splash (1.4 times the size)
+    splashMaxShift: 100,     // px the paint splash lands past the peg, in the ball's direction, at full speed;
+                             //   the actual shift = splashMaxShift × (impact speed / physics.maxSpeed)
   },
 };
 

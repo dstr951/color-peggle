@@ -10,7 +10,7 @@ export const R = {
   flipsPerShot: RULES.ball.colorChangesPerShot, stuckSeconds: RULES.ball.stuckSeconds,
   cannonSweep: RULES.cannon.sweep, cannonSpeed: RULES.cannon.speed,
   lastSlowmo: RULES.feel.lastTargetSlowmo, slowmoRadius: RULES.feel.slowmoRadius, pegSprite: RULES.feel.pegSprite,
-  fx: RULES.feel.particles,
+  fx: RULES.feel.particles, splashShift: RULES.feel.splashMaxShift, splashPaint: RULES.feel.splashPaint, bigSplashSpeed: RULES.feel.bigSplashSpeed,
 };
 
 // Screen geometry. Levels are scaled uniformly into AREA and centred (docs/level-format.md).
