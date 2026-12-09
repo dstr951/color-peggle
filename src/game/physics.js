@@ -1,18 +1,22 @@
 // Ball physics: gravity, colour pull/push, walls, level lines and peg bounces.
 // Pure functions with no Phaser, so tests and tools can run the exact same rules.
 import { R, W } from './rules.js';
+import { RULES } from '../game-rules.js';
 import { difference } from './colors.js';
 
-// Acceleration on ball b from one peg, or null if the peg exerts none.
-// Same colour pushes; a different colour pulls, harder the more different it is. Neutral pegs do nothing.
+// Acceleration on ball b from one peg, or null if the peg exerts none. Third value: true when it pushes.
+// What same/different colours do, and how strong, comes from RULES.colorForce (src/game-rules.js).
 export function pegForce(b, p, n) {
-  if (!p.color || !b.color || p.gone) return null;
+  const F = RULES.colorForce;
+  if (!F.enabled || !p.color || !b.color || p.gone) return null;
   const dx = p.x - b.x, dy = p.y - b.y, d2 = dx * dx + dy * dy;
-  if (d2 > R.pullRange ** 2) return null;
-  const d = Math.sqrt(d2) || 1, same = p.color === b.color;
-  const k = same ? 1 : R.diffMin + (1 - R.diffMin) * difference(b.color, p.color, n);
-  const f = Math.min(R.pullK * k / (d2 + 400), same ? R.pushMax : R.pullMax * k) * (same ? -1 : 1);
-  return [f * dx / d, f * dy / d, same];
+  if (d2 > F.range ** 2) return null;
+  const same = p.color === b.color, mode = same ? F.sameColor : F.differentColor;
+  if (mode !== 'pull' && mode !== 'push') return null;
+  const k = same || !F.differenceMatters ? 1 : F.leastDifferent + (1 - F.leastDifferent) * difference(b.color, p.color, n);
+  const pull = mode === 'pull', d = Math.sqrt(d2) || 1;
+  const f = Math.min(F.strength * k / (d2 + F.softening), (pull ? F.maxPull : F.maxPush) * k) * (pull ? 1 : -1);
+  return [f * dx / d, f * dy / d, !pull];
 }
 
 function bounceOff(b, cx, cy, rr, e) {
@@ -31,9 +35,9 @@ export function step(b, lv, dt, onHit) {
   const sp = Math.hypot(b.vx, b.vy);
   if (sp > R.maxSpeed) { b.vx *= R.maxSpeed / sp; b.vy *= R.maxSpeed / sp; }
   b.x += b.vx * dt; b.y += b.vy * dt;
-  if (b.x < R.ballR) { b.x = R.ballR; b.vx = Math.abs(b.vx) * 0.9; }
-  if (b.x > W - R.ballR) { b.x = W - R.ballR; b.vx = -Math.abs(b.vx) * 0.9; }
-  if (b.y < R.ballR) { b.y = R.ballR; b.vy = Math.abs(b.vy) * 0.9; }
+  if (b.x < R.ballR) { b.x = R.ballR; b.vx = Math.abs(b.vx) * R.edgeBounce; }
+  if (b.x > W - R.ballR) { b.x = W - R.ballR; b.vx = -Math.abs(b.vx) * R.edgeBounce; }
+  if (b.y < R.ballR) { b.y = R.ballR; b.vy = Math.abs(b.vy) * R.edgeBounce; }
   const rl = R.ballR + R.lineW / 2;
   for (const L of lv.lines) {
     const ex = L.x2 - L.x1, ey = L.y2 - L.y1;

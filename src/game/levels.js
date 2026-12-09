@@ -2,6 +2,7 @@
 // checks it the same way scripts/validate-levels.js does, and scales it into the play area.
 // A broken file is skipped with its problems listed, never a crash.
 import { AREA } from './rules.js';
+import { pegRule } from '../game-rules.js';
 
 const files = import.meta.glob(['../levels/*.json', '!../levels/level.schema.json'], { eager: true, import: 'default' });
 import { checkLevelRules } from '../levels/level-rules.js';
@@ -56,4 +57,4 @@ for (const path of Object.keys(files).sort()) {
 }
 
 // Fresh runtime copy for one play of a level
-export const playOf = lv => ({ ...lv, pegs: lv.pegs.map(p => ({ ...p, gone: false, pulse: 0 })) });
+export const playOf = lv => ({ ...lv, pegs: lv.pegs.map(p => ({ ...p, gone: false, pulse: 0, hp: Math.max(1, pegRule(p.type).hits), cool: 0 })) });

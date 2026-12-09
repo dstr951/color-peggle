@@ -1,0 +1,99 @@
+// =====================================================================================================
+//  GAME RULES: the one file that decides how the game plays.
+//
+//  Physics, colour forces, what counts and what doesn't, and how much each thing is worth.
+//  Every number the game uses for its rules comes from here. Nothing else needs to change.
+//  Edit a value, save, and `npm run dev` reloads the game with it. Explained in docs/game-rules.md.
+// =====================================================================================================
+
+export const RULES = {
+  // ---- 1. Physics ----------------------------------------------------------------------------------
+  physics: {
+    gravity: 900,          // px/s² pulling the ball down
+    launchSpeed: 700,      // speed the ball leaves the cannon, px/s
+    maxSpeed: 1150,        // speed cap, px/s (keeps the ball from passing through pegs)
+    ballRadius: 10,        // px
+    pegRadius: 13,         // px; the level only gives peg centres
+    wallThickness: 6,      // px; level lines
+    pegBounce: 0.75,       // bounce off a peg: 1 = perfect, 0 = stops dead
+    wallBounce: 0.8,       // bounce off level lines
+    edgeBounce: 0.9,       // bounce off the screen sides and the ceiling
+  },
+
+  // ---- 2. Colour forces ----------------------------------------------------------------------------
+  // How a coloured peg moves the ball before it touches it. Neutral pegs (colour 0) never do.
+  colorForce: {
+    enabled: true,           // false = no pull or push at all, plain bouncing game
+    sameColor: 'push',       // what a peg of the ball's own colour does: 'push' | 'pull' | 'none'
+    differentColor: 'pull',  // what a peg of another colour does:      'push' | 'pull' | 'none'
+    differenceMatters: true, // true: the more different the two colours, the stronger the force
+    leastDifferent: 0.45,    //   force factor for the most similar pair (the most different pair = 1)
+    range: 170,              // px; pegs further away do nothing
+    strength: 6e6,           // overall strength; falls off with distance²
+    softening: 400,          // keeps the force finite very close to a peg
+    maxPull: 2400,           // strongest possible pull, px/s²
+    maxPush: 700,            // strongest possible push, px/s²; keep below gravity or the ball can hover
+  },
+
+  // ---- 3. The ball ---------------------------------------------------------------------------------
+  ball: {
+    perLevel: 10,            // balls at the start of a level
+    takesPegColor: true,     // the ball turns the colour of each coloured peg it breaks
+    colorChangesPerShot: 3,  // times the player may change the ball colour during one shot
+    stuckSeconds: 1.2,       // a ball slower than 35 px/s this long gets nudged free
+  },
+
+  // ---- 4. Peg types: what counts and how much ------------------------------------------------------
+  // Keys are the "type" values in the level files (docs/level-format.md). A type not listed uses "default".
+  //   points          points for breaking it
+  //   hits            hits needed to break it (1 = the first hit breaks it)
+  //   mustClear       the level is won when every mustClear peg is broken
+  //   extraBalls      balls given when it breaks
+  //   countsForStars  included in the "share of pegs cleared" that gives stars 2 and 3
+  pegTypes: {
+    normal:  { points: 100, hits: 1, mustClear: false, extraBalls: 0, countsForStars: true },
+    target:  { points: 300, hits: 1, mustClear: true,  extraBalls: 0, countsForStars: true },
+    bonus:   { points: 500, hits: 1, mustClear: false, extraBalls: 1, countsForStars: true },
+    default: { points: 100, hits: 1, mustClear: false, extraBalls: 0, countsForStars: true },
+  },
+
+  // ---- 5. Neutral pegs (colour 0) ------------------------------------------------------------------
+  neutral: {
+    pointsMultiplier: 0.5,   // neutral pegs give this share of their type's points (0 = worth nothing)
+    countsForStars: true,    // false = neutral pegs are left out of the stars share
+  },
+
+  // ---- 6. Scoring ----------------------------------------------------------------------------------
+  scoring: {
+    sameColorMultiplier: 2,  // breaking a peg of the ball's own colour (it pushes, so it is harder)
+    comboEvery: 5,           // every N pegs broken in one shot raises the multiplier by 1
+    comboMax: 5,             // highest combo multiplier
+    leftoverBallPoints: 1000,// points for every ball left when the level is won
+  },
+
+  // ---- 7. Winning and stars ------------------------------------------------------------------------
+  // Star 1: all mustClear pegs broken (that is the win). Stars 2 and 3: share of counted pegs broken.
+  // If a level has no mustClear pegs, every coloured peg must be cleared (and if none, every peg).
+  stars: { two: 0.7, three: 0.95 },
+
+  // ---- 8. Cannon and catcher -----------------------------------------------------------------------
+  cannon: {
+    sweep: 300,              // px the cannon slides left/right of centre (0 = fixed cannon)
+    speed: 0.55,             // slide speed
+  },
+  catcher: {
+    enabled: true,           // the moving paint tray at the bottom
+    width: 110,              // px
+    freeBalls: 1,            // balls given for catching the ball
+  },
+
+  // ---- 9. Feel -------------------------------------------------------------------------------------
+  feel: {
+    lastTargetSlowmo: 0.3,   // time speed when the ball nears the last mustClear peg (1 = off)
+    slowmoRadius: 130,       // px
+    pegSprite: 34,           // drawn size of each paint bucket, px
+  },
+};
+
+// The rule for a peg type ("default" for a type not listed above)
+export const pegRule = type => RULES.pegTypes[type] ?? RULES.pegTypes.default;

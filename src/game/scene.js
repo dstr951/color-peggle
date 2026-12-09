@@ -6,6 +6,7 @@ import { step, pegForce } from './physics.js';
 import { colorOf, css } from './colors.js';
 import { LEVELS, LEVEL_ERRORS, playOf } from './levels.js';
 import { beep, star } from './fx.js';
+import { RULES, pegRule } from '../game-rules.js';
 import bucketUrl from '../../assets/bucket-red.png'; // art by Gura: every peg is this paint bucket
 
 export const KEY = { scene: null };
@@ -41,7 +42,8 @@ export class Play extends Phaser.Scene {
       parts: [], trail: [], acc: 0, t: 0, hits: 0, flips: 0, slow: 0, bucket: W / 2, won: false,
       total: this.lv.pegs.length, cx: LX, ptr: null, rings: [],
     });
-    this.targets = this.lv.pegs.filter(p => p.type === 'target');
+    // what must be cleared and what counts for stars: RULES.pegTypes / RULES.neutral (src/game-rules.js)
+    this.targets = this.lv.pegs.filter(p => pegRule(p.type).mustClear);
     if (!this.targets.length) this.targets = this.lv.pegs.filter(p => p.color > 0);
     if (!this.targets.length) this.targets = this.lv.pegs;
 
@@ -151,42 +153,53 @@ export class Play extends Phaser.Scene {
   }
 
   hit(p) {
+    const rule = pegRule(p.type), col = colorOf(p.color);
+    if (p.hp > 1) { // a tough peg: this hit only cracks it
+      if (this.t - p.cool < 150) return; // one touch = one hit
+      p.cool = this.t; p.hp--; p.cracks = (p.cracks || 0) + 1;
+      this.burst(p.x, p.y, col, 10, 200); this.splash(p.x, p.y, col, false);
+      beep(200, 0.08, 'square', 0.06); this.cameras.main.shake(50, 0.002);
+      return;
+    }
     p.gone = true; this.hits++; p.spr?.destroy();
-    const base = p.type === 'bonus' ? R.pts.bonus : p.type === 'target' ? R.pts.target : p.color ? R.pts.normal : R.pts.neutral;
-    const same = p.color && p.color === this.ball.color;
-    const mult = Math.min(R.comboMax, 1 + Math.floor(this.hits / R.comboEvery)) * (same ? R.pts.sameColorMult : 1);
-    const pts = base * mult, col = colorOf(p.color);
+    const S = RULES.scoring, same = p.color && p.color === this.ball.color;
+    const base = Math.round(rule.points * (p.color ? 1 : RULES.neutral.pointsMultiplier));
+    const mult = Math.min(S.comboMax, 1 + Math.floor(this.hits / S.comboEvery)) * (same ? S.sameColorMultiplier : 1);
+    const pts = base * mult;
     this.score += pts;
-    this.pop(p.x, p.y - 22, '+' + pts + (mult > 1 ? ' ×' + mult : ''), p.color ? css(col) : '#ffffff', same ? 24 : 20);
-    // explosion: shockwave + flash + colour shards + white sparks + paint that stays
-    const big = p.type !== 'normal' || mult > 1;
+    if (pts) this.pop(p.x, p.y - 22, '+' + pts + (mult > 1 ? ' ×' + mult : ''), p.color ? css(col) : '#ffffff', same ? 24 : 20);
+    // explosion: shockwave + flash + colour shards + sparks + paint that stays
+    const big = rule.mustClear || rule.extraBalls > 0 || rule.hits > 1 || mult > 1;
     this.rings.push({ x: p.x, y: p.y, c: col, t: 0, big });
     this.burst(p.x, p.y, col, big ? 40 : 26, big ? 420 : 300);
     this.burst(p.x, p.y, lighten(col, 0.6), big ? 12 : 6, 260);
     this.splash(p.x, p.y, col, big);
     beep(262 * 2 ** (Math.min(this.hits, 24) / 12), 0.12, 'triangle', 0.1);
-    if (p.type === 'bonus') { this.balls++; this.pop(p.x, p.y - 50, '+1 BALL', '#ffb703', 24); beep(880, 0.2, 'sine', 0.1); }
+    if (rule.extraBalls > 0) { this.balls += rule.extraBalls; this.pop(p.x, p.y - 50, `+${rule.extraBalls} BALL`, '#ffb703', 24); beep(880, 0.2, 'sine', 0.1); }
     this.cameras.main.shake(big ? 130 : 60, big ? 0.006 : 0.0025);
     if (R.takeColor && p.color && p.color !== this.ball.color) { this.ball.color = this.color = p.color; }
   }
   targetsLeft() { return this.targets.filter(p => !p.gone); }
   endTurn(free) {
     this.ball = null; this.tBig.setAlpha(0);
-    if (free) { this.balls++; this.pop(this.bucket, BY - 34, 'FREE BALL', '#ffb703', 24); beep(660, 0.25, 'sine', 0.12); }
+    if (free) { this.balls += RULES.catcher.freeBalls; this.pop(this.bucket, BY - 34, 'FREE BALL', '#ffb703', 24); beep(660, 0.25, 'sine', 0.12); }
     if (!this.targetsLeft().length) this.over(true);
     else if (this.balls <= 0) this.over(false);
     else this.state = 'aim';
   }
   over(win) {
     this.state = 'over'; this.won = win;
-    const frac = this.lv.pegs.filter(p => p.gone).length / this.total;
-    const n = win ? 1 + (frac >= R.starAt[0]) + (frac >= R.starAt[1]) : 0;
+    const counted = this.lv.pegs.filter(p => pegRule(p.type).countsForStars && (p.color || RULES.neutral.countsForStars));
+    const frac = counted.length ? counted.filter(p => p.gone).length / counted.length : 1;
+    const n = win ? 1 + (frac >= RULES.stars.two) + (frac >= RULES.stars.three) : 0;
+    const left = win ? this.balls * RULES.scoring.leftoverBallPoints : 0;
+    this.score += left;
     this.add.rectangle(W / 2, H / 2, W, H, INK, 0.84);
     this.add.text(W / 2, H / 2 - 140, win ? 'LEVEL CLEARED' : 'OUT OF BALLS', { fontFamily: FONT, fontSize: '54px', fontStyle: '800', color: '#ffffff' }).setOrigin(0.5);
     const g = this.add.graphics();
     for (let i = 0; i < 3; i++) star(g, W / 2 + (i - 1) * 100, H / 2 - 34, 40, i < n ? GOLD : 0x3a3560);
     this.add.text(W / 2, H / 2 + 50, 'SCORE ' + this.score.toLocaleString('en'), { fontFamily: FONT, fontSize: '32px', fontStyle: '800', color: '#ffd23f' }).setOrigin(0.5);
-    this.add.text(W / 2, H / 2 + 92, `${Math.round(frac * 100)}% of the pegs cleared`, { fontFamily: FONT, fontSize: '18px', color: '#b9b4e6' }).setOrigin(0.5);
+    this.add.text(W / 2, H / 2 + 92, `${Math.round(frac * 100)}% of the pegs cleared` + (left ? `  ·  +${left.toLocaleString('en')} for ${this.balls} ball(s) left` : ''), { fontFamily: FONT, fontSize: '18px', color: '#b9b4e6' }).setOrigin(0.5);
     const next = win ? (this.li + 1 < LEVELS.length ? 'click for the next level' : 'click to start again from level 1') : 'click or press R to try again';
     this.add.text(W / 2, H / 2 + 140, next, { fontFamily: FONT, fontSize: '20px', color: '#ffffff' }).setOrigin(0.5);
     beep(win ? 523 : 160, 0.4, 'triangle', 0.12);
@@ -197,7 +210,7 @@ export class Play extends Phaser.Scene {
     step(b, this.lv, h, p => this.hit(p));
     this.slow = Math.hypot(b.vx, b.vy) < 35 ? this.slow + h : 0;
     if (this.slow > R.stuckSeconds) { this.slow = 0; b.vy += 220; b.vx += (Math.random() - 0.5) * 200; }
-    if (b.vy > 0 && b.y + R.ballR > BY && b.y < BY + 16 && Math.abs(b.x - this.bucket) < BW / 2 - 4) return this.endTurn(true);
+    if (RULES.catcher.enabled && b.vy > 0 && b.y + R.ballR > BY && b.y < BY + 16 && Math.abs(b.x - this.bucket) < BW / 2 - 4) return this.endTurn(true);
     if (b.y > H + 30) this.endTurn(false);
   }
   update(time, delta) {
@@ -209,7 +222,7 @@ export class Play extends Phaser.Scene {
     let scale = 1;
     if (this.state === 'fly') {
       const l = this.targetsLeft();
-      if (l.length === 1 && Math.hypot(l[0].x - this.ball.x, l[0].y - this.ball.y) < 130) scale = R.lastSlowmo;
+      if (l.length === 1 && Math.hypot(l[0].x - this.ball.x, l[0].y - this.ball.y) < R.slowmoRadius) scale = R.lastSlowmo;
       this.tBig.setAlpha(scale < 1 ? 1 : Math.max(0, this.tBig.alpha - 0.05));
       this.acc += Math.min(delta, 50) / 1000 * scale;
       const hh = 1 / 240;
@@ -231,7 +244,7 @@ export class Play extends Phaser.Scene {
     const u = this.under; u.clear();
     for (const p of this.lv.pegs) {
       if (p.gone) continue;
-      const col = colorOf(p.color), r = R.pegR, special = p.type === 'target' || p.type === 'bonus';
+      const rule = pegRule(p.type), col = colorOf(p.color), r = R.pegR, special = rule.mustClear || rule.extraBalls > 0;
       const f = b ? pegForce(b, p, this.lv.colors) : null;
       let lit = special;
       if (f) {
@@ -242,8 +255,12 @@ export class Play extends Phaser.Scene {
         lit = true;
       } else if (special) { u.fillStyle(col, 0.3 + 0.1 * Math.sin(T * 4)); u.fillCircle(p.x, p.y, r + 10); }
       p.spr.setAlpha(lit ? 1 : 0.62);
-      if (p.type === 'target') { g.lineStyle(3, INK, 0.9); g.strokeCircle(p.x, p.y, r + 7 + Math.sin(T * 4) * 1.2); }
-      if (p.type === 'bonus') star(g, p.x + r * 0.9, p.y - r * 0.9, 7, GOLD);
+      if (rule.mustClear) { g.lineStyle(3, INK, 0.9); g.strokeCircle(p.x, p.y, r + 7 + Math.sin(T * 4) * 1.2); }
+      if (rule.extraBalls > 0) star(g, p.x + r * 0.9, p.y - r * 0.9, 7, GOLD);
+      if (p.hp > 1 || p.cracks) { // tough peg: hits left as dots, cracks drawn over the bucket
+        for (let i = 0; i < p.hp; i++) { g.fillStyle(INK, 0.85); g.fillCircle(p.x - (p.hp - 1) * 4 + i * 8, p.y + r + 8, 2.5); }
+        for (let i = 0; i < (p.cracks || 0); i++) { const a = 0.6 + i * 2.1; g.lineStyle(2, INK, 0.9); g.lineBetween(p.x, p.y, p.x + Math.cos(a) * r, p.y + Math.sin(a) * r); }
+      }
     }
     // explosions: shockwave ring + flash
     for (const q of this.rings) {
@@ -262,9 +279,11 @@ export class Play extends Phaser.Scene {
     g.fillStyle(bc, 1).fillCircle(X, LY, 12);
     if (this.state === 'aim') { g.fillStyle(bc, 1).fillCircle(X + c * 44, LY + s * 44, R.ballR); g.fillStyle(WHITE, 0.5).fillCircle(X + c * 44 - 3, LY + s * 44 - 3, 3.5); }
     // paint tray at the bottom: catch the ball for a free one
+    if (RULES.catcher.enabled) {
     g.fillStyle(0x000000, 0.12).fillRoundedRect(this.bucket - BW / 2 + 3, BY + 2, BW, 26, 8);
     g.fillStyle(0x5a534b, 1).fillRoundedRect(this.bucket - BW / 2, BY - 4, BW, 26, 8);
     g.fillStyle(GOLD, 1).fillRoundedRect(this.bucket - BW / 2 + 6, BY - 4, BW - 12, 8, 4);
+    }
     // colour picker dots under the launcher
     if (this.state === 'aim') for (let i = 1; i <= this.lv.colors; i++) {
       const x = 20 + i * 24, y = 86;
