@@ -10,6 +10,10 @@ export const RULES = {
   // ---- 1. Physics ----------------------------------------------------------------------------------
   physics: {
     gravity: 200,          // px/s² pulling the ball down
+    // low gravity after a hit (switch: features.lowGravityOnHit): touching a bucket weakens gravity for a few seconds,
+    // then it comes back. Every new touch starts the time again. Empty (dead) buckets do not do it.
+    hitGravity: 0.1,       // gravity during that time, as a share of normal gravity (0.1 = a tenth, 0 = none, 1 = no change)
+    hitGravitySeconds: 1.5,// how long it lasts, seconds
     // charged shot: hold the mouse / finger / Enter; the longer you hold, the harder the shot
     launchMin: 100,        // launch speed of a quick tap, px/s
     launchMax: 500,       // launch speed of a full charge, px/s
@@ -116,6 +120,7 @@ export const RULES = {
     cannon: true,            // show the pixel cannon. off: no cannon, only the ball and the aim dots
     colorChangeAfterHit: false, // the ball changes colour when it breaks a coloured bucket (how: ball.afterHit)
     colorChangeInFlight: true, // change the ball colour after it is shot (no limit)
+    lowGravityOnHit: true,   // touching a bucket weakens gravity for a few seconds (physics.hitGravity, hitGravitySeconds)
     chargedShot: true,       // hold to charge, let go to shoot. off: a click shoots at once, at the middle speed
     movingCannon: false,      // the cannon slides along the top. off: it stays in the middle
     slowmoLastTarget: true,  // slow motion when the ball nears the last target

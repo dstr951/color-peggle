@@ -7,7 +7,7 @@ export const R = {};
 export function syncR() {
   const P = RULES.physics, F = RULES.colorForce, X = RULES.features, E = RULES.feel;
   Object.assign(R, {
-    gravity: P.gravity, launchMin: P.launchMin, launchMax: P.launchMax, chargeTime: P.chargeTime, maxSpeed: P.maxSpeed,
+    gravity: P.gravity, hitGravity: X.lowGravityOnHit ? P.hitGravity : 1, hitGravitySeconds: X.lowGravityOnHit ? P.hitGravitySeconds : 0, launchMin: P.launchMin, launchMax: P.launchMax, chargeTime: P.chargeTime, maxSpeed: P.maxSpeed,
     ballR: P.ballRadius, pegR: P.pegRadius, lineW: P.wallThickness, bounce: P.pegBounce, wallBounce: P.wallBounce, edgeBounce: P.edgeBounce,
     pullRange: F.pullRange, pushRange: F.pushRange, balls: RULES.ball.perLevel,
     stuckSeconds: RULES.ball.stuckSeconds,

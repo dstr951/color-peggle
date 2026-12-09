@@ -28,7 +28,9 @@ function bounceOff(b, cx, cy, rr, e) {
 // Advance ball b by dt seconds in level lv ({pegs, lines, colors}).
 // onHit(peg, vx, vy) (vx, vy: the ball's velocity at impact, before the bounce) is called on every peg contact (dead buckets too: they stay, the scene only shows a bump); returning true stops the step.
 export function step(b, lv, dt, onHit) {
-  let ax = 0, ay = R.gravity;
+  // low gravity after a hit: b.lowG = seconds left (set by the scene when the ball touches a bucket)
+  const low = b.lowG > 0; if (low) b.lowG -= dt;
+  let ax = 0, ay = R.gravity * (low ? R.hitGravity : 1);
   for (const p of lv.pegs) { const f = pegForce(b, p); if (f) { ax += f[0]; ay += f[1]; } }
   b.vx += ax * dt; b.vy += ay * dt;
   const sp = Math.hypot(b.vx, b.vy);

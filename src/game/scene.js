@@ -284,6 +284,7 @@ export class Play extends Phaser.Scene {
 
   hit(p, vx = 0, vy = 0) {
     const rule = pegRule(p.type), col = colorOf(p.color);
+    if (!p.dead && R.hitGravitySeconds > 0 && this.ball) this.ball.lowG = R.hitGravitySeconds; // low gravity for a while
     if (p.dead) { // empty bucket: only a bump, nothing else
       if (this.t - p.cool < 120) return;
       p.cool = this.t;
@@ -528,6 +529,11 @@ export class Play extends Phaser.Scene {
         else { g.lineStyle(w, col, 0.6 * k).lineBetween(tr[i - 1].x, tr[i - 1].y, tr[i].x, tr[i].y); g.fillStyle(col, 0.6 * k).fillCircle(tr[i].x, tr[i].y, w / 2); }
       }
       const bcol = colorOf(b.color);
+      if (b.lowG > 0) { // low gravity: a soft ring round the ball, and an arc for the time left
+        const k = Math.min(1, b.lowG / R.hitGravitySeconds), rr = R.ballR + 9 + Math.sin(this.t / 90) * 1.5;
+        g.lineStyle(2, 0x7fdbff, 0.35).strokeCircle(b.x, b.y, rr);
+        g.lineStyle(3, 0x7fdbff, 0.9).beginPath().arc(b.x, b.y, rr, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * k).strokePath();
+      }
       this.setArt(this.ballSpr, 'ball', b.color).setVisible(true).setPosition(snapTo(b.x, R.px), snapTo(b.y, R.px)).setScale(R.ballR * 2.3 / 64);
       this.halo(this.ballSpr, this.ballOl, R.ballR * 2.3 / 64);
     } else { this.ballSpr.setVisible(false); this.ballOl.setVisible(false); }
@@ -541,8 +547,9 @@ export class Play extends Phaser.Scene {
     for (let i = 0; i < Math.min(this.balls, 20); i++) { g.fillStyle(INK, 0.85); g.fillCircle(28 + i * 20, 28, 7); }
     const tl = this.targetsLeft().length;
     const C = RULES.scoring.combo, nextT = C.enabled && this.tiers().find(t => this.hits < t[0]);
-    const comboTxt = this.state !== 'fly' || !C.enabled ? '' : `   ·   HITS ${this.hits}   ·   COMBO ×${this.comboMult()}`
-      + (nextT ? `   ·   ×${nextT[1]} IN ${nextT[0] - this.hits}` : !this.jackpot && C.jackpotHits > this.hits ? `   ·   JACKPOT IN ${C.jackpotHits - this.hits}` : '');
+    const lowTxt = this.state === 'fly' && this.ball?.lowG > 0 ? `   ·   LOW GRAVITY ${this.ball.lowG.toFixed(1)}s` : '';
+    const comboTxt = lowTxt + (this.state !== 'fly' || !C.enabled ? '' : `   ·   HITS ${this.hits}   ·   COMBO ×${this.comboMult()}`
+      + (nextT ? `   ·   ×${nextT[1]} IN ${nextT[0] - this.hits}` : !this.jackpot && C.jackpotHits > this.hits ? `   ·   JACKPOT IN ${C.jackpotHits - this.hits}` : ''));
     this.tSub.setText(`TARGETS ${tl}` + comboTxt + (this.state === 'fly' ? '' : this.state === 'charge' ? `   ·   POWER ${Math.round(this.power() * 100)}%`
       : `   ·   HOLD TO CHARGE, LET GO TO SHOOT` + (this.lv.colors ? `   ·   SPACE, WHEEL OR 1-${this.lv.colors}: COLOUR` : '')));
     this.tScore.setText(this.score.toLocaleString('en'));
