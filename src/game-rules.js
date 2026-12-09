@@ -129,7 +129,7 @@ export const RULES = {
   // ---- 9. Features: switch each part of the game on or off --------------------------------------------
   // (also on the settings panel beside the game; the panel's "copy" button gives this file back with your values)
   features: {
-    cannon: true,            // show the pixel cannon. off: no cannon, only the ball and the aim dots
+    cannon: true,            // show the paint brush that shoots (pictures: paints below). off: only the ball and the aim dots
     colorChangeAfterHit: true, // the ball changes colour when it breaks a colour-changer bucket (type "changer"; how: ball.afterHit)
     lowGravityOnHit: true,   // touching a bucket weakens gravity for a few seconds (physics.lowGravityMin, lowGravityHold, lowGravityReturn)
     chargedShot: true,       // hold to charge, let go to shoot. off: a click shoots at once, at the middle speed
@@ -182,15 +182,15 @@ export const RULES = {
   },
 
   // ---- 10. Paint buckets ---------------------------------------------------------------------------
-  // Colour ID (the "color" in level files) → its bucket picture in assets/ and its paint colour (sampled
-  // from the paint in that picture). color: null = empty bucket, no paint, so hitting it throws no splash.
+  // Colour ID (the "color" in level files) → its bucket picture and its brush picture (the shooter) in assets/, and
+  // its paint colour (sampled from the paint in the bucket picture). color: null = empty bucket, no paint, so hitting it throws no splash.
   // A level's max_colors can be at most the highest ID here.
   paints: {
-    0: { asset: 'bucket_blank_0001.png',  color: null },
-    1: { asset: 'bucket_red_0001.png',    color: '#ca0101' },
-    2: { asset: 'bucket_blue_0001.png',   color: '#002b9c' },
-    3: { asset: 'bucket_yellow_0001.png', color: '#ffb92e' },
-    4: { asset: 'bucket_green_0001.png',  color: '#519320' },
+    0: { asset: 'bucket_blank_0001.png',  brush: 'brash_blank_0001.png',  color: null },
+    1: { asset: 'bucket_red_0001.png',    brush: 'brash_red_0001.png',    color: '#ca0101' },
+    2: { asset: 'bucket_blue_0001.png',   brush: 'brash_blue_0001.png',   color: '#002b9c' },
+    3: { asset: 'bucket_yellow_0001.png', brush: 'brash_yellow_0001.png', color: '#ffb92e' },
+    4: { asset: 'bucket_green_0001.png',  brush: 'brash_green_0001.png',  color: '#519320' },
   },
 };
 
