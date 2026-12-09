@@ -2,7 +2,9 @@
 
 The game's name is **SPLATTER** (`NAME` in `src/game/rules.js`). The repo keeps its name.
 
-**All rules live in one file: `src/game-rules.js`.** Physics, colour forces, which pegs must be cleared,
+**All rules live in one file: `src/game-rules.js`.** The settings panel beside the game (⚙, `src/panel.js`) shows every
+value as a slider and every feature (`features` section) as a switch; changes apply at once and stay in that browser.
+"Copy rules" gives the RULES object with your values, to paste into `src/game-rules.js` for the whole team. Physics, colour forces, which pegs must be cleared,
 what counts for stars, and how many points each thing is worth. Change a value there; nothing else.
 
 | Section in `src/game-rules.js` | Decides |

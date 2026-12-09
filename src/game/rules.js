@@ -2,21 +2,27 @@
 // The rules themselves live ONLY in src/game-rules.js; do not add numbers here.
 import { RULES } from '../game-rules.js';
 
-const P = RULES.physics, F = RULES.colorForce;
-export const R = {
-  gravity: P.gravity, launchMin: P.launchMin, launchMax: P.launchMax, chargeTime: P.chargeTime, maxSpeed: P.maxSpeed, ballR: P.ballRadius, pegR: P.pegRadius,
-  lineW: P.wallThickness, bounce: P.pegBounce, wallBounce: P.wallBounce, edgeBounce: P.edgeBounce,
-  pullRange: F.range, balls: RULES.ball.perLevel, takeColor: RULES.ball.takesPegColor,
-  flipsPerShot: RULES.ball.colorChangesPerShot, stuckSeconds: RULES.ball.stuckSeconds,
-  cannonSweep: RULES.cannon.sweep, cannonSpeed: RULES.cannon.speed,
-  lastSlowmo: RULES.feel.lastTargetSlowmo, slowmoRadius: RULES.feel.slowmoRadius, pegSprite: RULES.feel.pegSprite,
-  fx: RULES.feel.particles, paintOnWall: RULES.feel.paintOnWall,
-};
+// R is rebuilt by syncR() whenever the settings panel changes a value, so changes apply while playing.
+export const R = {};
+export function syncR() {
+  const P = RULES.physics, F = RULES.colorForce, X = RULES.features, E = RULES.feel;
+  Object.assign(R, {
+    gravity: P.gravity, launchMin: P.launchMin, launchMax: P.launchMax, chargeTime: P.chargeTime, maxSpeed: P.maxSpeed,
+    ballR: P.ballRadius, pegR: P.pegRadius, lineW: P.wallThickness, bounce: P.pegBounce, wallBounce: P.wallBounce, edgeBounce: P.edgeBounce,
+    pullRange: F.range, balls: RULES.ball.perLevel, takeColor: RULES.ball.takesPegColor,
+    flipsPerShot: RULES.ball.colorChangesPerShot, stuckSeconds: RULES.ball.stuckSeconds,
+    cannonSweep: X.movingCannon ? RULES.cannon.sweep : 0, cannonSpeed: RULES.cannon.speed,
+    lastSlowmo: X.slowmoLastTarget ? E.lastTargetSlowmo : 1, slowmoRadius: E.slowmoRadius, pegSprite: E.pegSprite,
+    fx: X.explosions ? E.particles : 0, paintOnWall: X.paintOnWall ? E.paintOnWall : 0,
+    bw: RULES.catcher.width, px: X.pixelLook ? Math.max(1, Math.round(E.pixelSize)) : 0,
+  });
+}
+syncR();
 
 // Screen geometry. Levels are scaled uniformly into AREA and centred (docs/level-format.md).
 export const W = 1000, H = 920;
 export const LX = W / 2, LY = 112;           // launcher centre (it slides, see cannonSweep)
-export const BY = H - 70, BW = RULES.catcher.width; // paint tray (free-ball catcher) line and width
+export const BY = H - 70;                     // paint tray (free-ball catcher) line; its width is R.bw
 export const AREA = { x: 20, y: 150, w: 960, h: 650 };
 export const NAME = 'SPLATTER';             // the game's name
 export const FONT = 'Rubik, "Arial Black", sans-serif';

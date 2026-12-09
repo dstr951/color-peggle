@@ -93,13 +93,30 @@ export const RULES = {
     freeBalls: 1,            // balls given for catching the ball
   },
 
-  // ---- 9. Feel -------------------------------------------------------------------------------------
+  // ---- 9. Features: switch each part of the game on or off --------------------------------------------
+  // (also on the settings panel beside the game; the panel's "copy" button gives this file back with your values)
+  features: {
+    chargedShot: true,       // hold to charge, let go to shoot. off: a click shoots at once, at the middle speed
+    movingCannon: true,      // the cannon slides along the top. off: it stays in the middle
+    slowmoLastTarget: true,  // slow motion when the ball nears the last target
+    explosions: true,        // shockwave + paint particles when a bucket breaks
+    paintOnWall: true,       // paint splashes stay on the wall
+    ballTrail: true,         // a soft trail behind the ball
+    forceLines: true,        // pulling buckets show a line to the ball, pushing ones a ripple
+    scorePopups: true,       // floating "+points" numbers
+    screenShake: true,       // the screen shakes on shots and big hits
+    sound: true,             // beeps
+    pixelLook: true,         // light pixel-art look: crisp sprites, paint and particles in small square blocks
+  },
+
+  // ---- 10. Feel -------------------------------------------------------------------------------------
   feel: {
     lastTargetSlowmo: 0.3,   // time speed when the ball nears the last mustClear peg (1 = off)
     slowmoRadius: 130,       // px
     pegSprite: 34,           // drawn size of each paint bucket, px
     particles: 1.5,          // amount of paint particles in explosions (1 = few, 4 = lots)
     paintOnWall: 0.45,       // how strong the paint left on the wall shows (0 = none, 1 = full); low keeps the board readable
+    pixelSize: 3,            // block size of the pixel look, px (2 = fine, 6 = chunky)
   },
 };
 
