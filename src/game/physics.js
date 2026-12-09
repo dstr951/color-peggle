@@ -25,12 +25,20 @@ function bounceOff(b, cx, cy, rr, e) {
   if (vn < 0) { b.vx -= (1 + e) * vn * nx; b.vy -= (1 + e) * vn * ny; }
 }
 
+// Low gravity after a hit: b.lowT = seconds since the ball last touched a bucket (null = never this shot).
+// Gravity share: lowGMin while lowT < lowGHold, then climbs in a straight line to 1 over lowGReturn seconds.
+export function gravityFactor(b) {
+  if (!R.lowG || b.lowT == null) return 1;
+  const t = b.lowT - R.lowGHold;
+  if (t < 0) return R.lowGMin;
+  return t >= R.lowGReturn ? 1 : R.lowGMin + (1 - R.lowGMin) * (t / R.lowGReturn);
+}
+
 // Advance ball b by dt seconds in level lv ({pegs, lines, colors}).
 // onHit(peg, vx, vy) (vx, vy: the ball's velocity at impact, before the bounce) is called on every peg contact (dead buckets too: they stay, the scene only shows a bump); returning true stops the step.
 export function step(b, lv, dt, onHit) {
-  // low gravity after a hit: b.lowG = seconds left (set by the scene when the ball touches a bucket)
-  const low = b.lowG > 0; if (low) b.lowG -= dt;
-  let ax = 0, ay = R.gravity * (low ? R.hitGravity : 1);
+  if (b.lowT != null) b.lowT += dt;
+  let ax = 0, ay = R.gravity * gravityFactor(b);
   for (const p of lv.pegs) { const f = pegForce(b, p); if (f) { ax += f[0]; ay += f[1]; } }
   b.vx += ax * dt; b.vy += ay * dt;
   const sp = Math.hypot(b.vx, b.vy);

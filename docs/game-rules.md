@@ -33,10 +33,11 @@ Levels follow `docs/level-format.md` (build them with `npm run editor`), checked
 
 ## Physics (mixed)
 - Gravity pulls the ball down.
-- **Low gravity after a hit** (`features.lowGravityOnHit`): when the ball touches a bucket, gravity drops to
-  `physics.hitGravity` of normal (0.1 = a tenth) for `physics.hitGravitySeconds` seconds (1.5), then comes back.
-  Every new touch starts the time again; empty (dead) buckets do not trigger it. A light-blue ring round the ball
-  shows the time left, and the top bar says LOW GRAVITY. All three are on the settings panel.
+- **Low gravity after a hit** (`features.lowGravityOnHit`): when the ball touches a bucket, gravity drops to its
+  minimum `physics.lowGravityMin` (0.1 = a tenth of normal), stays there `lowGravityHold` seconds (1.5), then climbs
+  back to normal over `lowGravityReturn` seconds (1; 0 = at once). Every new touch starts again from the minimum;
+  empty (dead) buckets do not trigger it. A light-blue ring round the ball shows it, and the top bar shows the
+  gravity in % and the seconds until it starts coming back. All on the settings panel.
 - **Same colour pushes** the ball away (up to `maxPush`).
 - **A different colour pulls** the ball, and **the more different the colours, the harder the pull**
   (the opposite side of the wheel pulls hardest; with 2 or 3 colours every pair is "most different").
