@@ -413,7 +413,7 @@ export class Play extends Phaser.Scene {
     for (const p of this.lv.pegs) {
       if (p.gone) continue;
       const rule = pegRule(p.type), col = colorOf(p.color), r = R.pegR, special = rule.mustClear || rule.extraBalls > 0;
-      const f = b ? pegForce(b, p, this.lv.colors) : null;
+      const f = b ? pegForce(b, p) : null;
       let lit = special;
       if (f && RULES.features.forceLines) {
         const s = Math.min(1, Math.hypot(f[0], f[1]) / 1500);

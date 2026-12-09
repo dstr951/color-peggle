@@ -2,18 +2,17 @@
 // Pure functions with no Phaser, so tests and tools can run the exact same rules.
 import { R, W } from './rules.js';
 import { RULES } from '../game-rules.js';
-import { difference } from './colors.js';
 
 // Acceleration on ball b from one peg, or null if the peg exerts none. Third value: true when it pushes.
 // What same/different colours do, and how strong, comes from RULES.colorForce (src/game-rules.js).
-export function pegForce(b, p, n) {
+export function pegForce(b, p) {
   const F = RULES.colorForce;
   if (!F.enabled || !p.color || !b.color || p.gone) return null;
   const dx = p.x - b.x, dy = p.y - b.y, d2 = dx * dx + dy * dy;
   if (d2 > F.range ** 2) return null;
   const same = p.color === b.color, mode = same ? F.sameColor : F.differentColor;
   if (mode !== 'pull' && mode !== 'push') return null;
-  const k = same || !F.differenceMatters ? 1 : F.leastDifferent + (1 - F.leastDifferent) * difference(b.color, p.color, n);
+  const k = same ? 1 : F.differences[b.color]?.[p.color] ?? 1;
   const pull = mode === 'pull', d = Math.sqrt(d2) || 1;
   const f = Math.min(F.strength * k / (d2 + F.softening), (pull ? F.maxPull : F.maxPush) * k) * (pull ? 1 : -1);
   return [f * dx / d, f * dy / d, !pull];
@@ -30,7 +29,7 @@ function bounceOff(b, cx, cy, rr, e) {
 // onHit(peg, vx, vy) (vx, vy: the ball's velocity at impact, before the bounce) is called on every peg contact (dead buckets too: they stay, the scene only shows a bump); returning true stops the step.
 export function step(b, lv, dt, onHit) {
   let ax = 0, ay = R.gravity;
-  for (const p of lv.pegs) { const f = pegForce(b, p, lv.colors); if (f) { ax += f[0]; ay += f[1]; } }
+  for (const p of lv.pegs) { const f = pegForce(b, p); if (f) { ax += f[0]; ay += f[1]; } }
   b.vx += ax * dt; b.vy += ay * dt;
   const sp = Math.hypot(b.vx, b.vy);
   if (sp > R.maxSpeed) { b.vx *= R.maxSpeed / sp; b.vy *= R.maxSpeed / sp; }
