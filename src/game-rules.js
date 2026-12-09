@@ -134,7 +134,7 @@ export const RULES = {
     confetti: false,         // colourful look: hits throw mixed paint colours, white, gold and confetti; sparkle trail;
                              //   a bigger burst from the cannon the harder the shot; fireworks on a win (off: one-colour drops)
     paintOnWall: true,       // paint splashes stay on the wall
-    paintTrail: true,        // the flying ball paints a line of its colour on the wall, all the way, and it stays
+    paintTrail: false,       // the flying ball paints a line of its colour on the wall, all the way, and it stays
     ballTrail: false,        // a short fading ribbon behind the ball (does not stay)
     pollock: true,           // Jackson Pollock style: a broken bucket flings long thin skeins of paint (off: Daniel's splash)
     pollockCanvas: false,    // with pollock: the wall starts with a faint drip painting
@@ -154,7 +154,7 @@ export const RULES = {
     pegSprite: 34,           // drawn size of each paint bucket, px
     particles: 4,            // amount of paint particles in explosions and spatter in Daniel's splash (1 = few, 4 = lots)
     paintOnWall: 1,          // how strong the paint left on the wall shows (0 = none, 1 = full); low keeps the board readable
-    pixelSize: 30,           // block size of the pixel look, px (2 = fine, 6 = chunky)
+    pixelSize: 8,            // block size of the pixel look, px (2 = fine, 6 = chunky)
     outlineBlack: 1,         // outline around the ball and the buckets: width of the black line next to the picture, px
     outlineWhite: 2,         //   and of the white line around that, px (0 and 0 = no outline); both keep them readable over paint
     trailLength: 22,         // ball trail: how many recent positions it shows (longer = longer trail)
