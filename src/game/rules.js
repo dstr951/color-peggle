@@ -36,7 +36,7 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, Math.round(v)));
 // The board keeps its old size: everything below the bar is the old layout moved down by SHIFT.
 // Frame border is 24px; content keeps 12px more padding inside it, in three rows (see ROW in scene.js).
 export const HUD_H = TOUCH ? 190 : 158;
-export const LY = HUD_H + 62;                // launcher centre (it slides, see cannonSweep); the charge meter arcs 56px above it
+export const LY = HUD_H + 62;                // launcher centre (it slides, see cannonSweep); the energy meter stands beside it
 const SHIFT = LY - 112;
 const FW = TOUCH ? 1000 : 1260;              // base width the level is scaled into (computers: also the narrowest board)
 export let W = TOUCH && !PORTRAIT ? clamp((920 + SHIFT) * vw / vh, 1000, 2100) : FW;
