@@ -141,11 +141,13 @@ export const RULES = {
     scorePopups: true,       // floating "+points" numbers
     screenShake: false,       // the screen shakes on shots and big hits
     sound: true,             // beeps
+    comboTone: true,         // a soft tone that holds through a shot and climbs in pitch with every bucket of the combo
     pixelLook: false,         // light pixel-art look: crisp sprites, paint and particles in small square blocks
   },
 
   // ---- 10. Feel -------------------------------------------------------------------------------------
   feel: {
+    comboToneVolume: 0.05,   // loudness of the combo tone (0 = silent; the blips are 0.05 to 0.12)
     lastTargetSlowmo: 0.3,   // time speed when the ball nears the last mustClear peg (1 = off)
     slowmoRadius: 130,       // px
     pegSprite: 34,           // drawn size of each paint bucket, px

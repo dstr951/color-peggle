@@ -8,6 +8,7 @@ import { LEVELS, LEVEL_ERRORS, playOf, saveBest } from './levels.js';
 import { beep, star, disc, dot, snapTo } from './fx.js';
 import { RULES, pegRule, paintRule } from '../game-rules.js';
 import { makeLauncher } from './launcher.js';
+import { ComboTone } from './combo-tone.js';
 // Gura's art: assets/bucket_<colour>_0001.png and assets/ball_<colour>_0001.png.
 // Which picture a colour ID gets: RULES.paints in src/game-rules.js (the ball uses the ball_ picture of the same colour).
 const ART = Object.fromEntries(Object.entries(
@@ -60,6 +61,8 @@ export class Play extends Phaser.Scene {
 
   create() {
     KEY.scene = this;
+    this.tone = new ComboTone();
+    this.events.once('shutdown', () => this.tone.stop());
     const bg = this.add.graphics();
     bg.fillStyle(WALL, 1).fillRect(0, 0, W, H);
     if (!LEVELS.length) return this.noLevels();
@@ -322,6 +325,7 @@ export class Play extends Phaser.Scene {
     const S = RULES.scoring, same = p.color && p.color === this.ball.color;
     const base = Math.round(rule.points * (p.color ? 1 : RULES.neutral.pointsMultiplier));
     this.comboStep(p.x, p.y);
+    this.tone.update(this.hits, this.tier, this.jackpot);
     const mult = this.comboMult() * (same ? S.sameColorMultiplier : 1);
     const pts = Math.round(base * mult);
     this.score += pts;
@@ -402,7 +406,7 @@ export class Play extends Phaser.Scene {
   }
   targetsLeft() { return this.targets.filter(p => !p.gone); }
   endTurn(free) {
-    this.ball = null; this.lastDrip = null; this.tBig.setAlpha(0);
+    this.ball = null; this.lastDrip = null; this.tBig.setAlpha(0); this.tone.stop();
     if (this.shotPts) { this.pop(W - 70, 112, '+' + this.shotPts.toLocaleString('en'), '#2b2722', 20, true); this.shotPts = 0; }
     if (free) { this.balls += RULES.catcher.freeBalls; this.pop(this.bucket, this.by - 34, 'FREE BALL', '#ffb703', 24); beep(660, 0.25, 'sine', 0.12); }
     if (!this.targetsLeft().length) this.over(true);
