@@ -109,7 +109,8 @@ function rulesText() { // the RULES object as JS, keys unquoted, to paste into s
 export function buildPanel() {
   const panel = document.getElementById('panel'), body = panel.querySelector('.body');
   const order = ['features', 'physics', 'colorForce', 'ball', 'pegTypes', 'neutral', 'scoring', 'stars', 'cannon', 'catcher', 'feel'];
-  for (const k of [...order, ...Object.keys(RULES).filter(k => !order.includes(k))]) {
+  const skip = ['paints']; // asset names and colours, not values to slide
+  for (const k of [...order, ...Object.keys(RULES).filter(k => !order.includes(k) && !skip.includes(k))]) {
     if (RULES[k] && typeof RULES[k] === 'object') group(label(k), RULES[k], k + '.', body, k === 'features' || k === 'physics');
   }
   const syncAll = () => body.querySelectorAll('.row').forEach(r => r.sync?.());
