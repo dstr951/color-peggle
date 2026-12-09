@@ -47,19 +47,16 @@ Levels follow `docs/level-format.md` (build them with `npm run editor`), checked
 - **Charged shot**: press and hold (mouse, finger or Enter), let go to shoot. The longer you hold, the harder the
   shot: a quick tap launches at `launchMin`, a full charge (`chargeTime` seconds) at `launchMax`. A ring round
   the cannon fills blue → yellow → red and the aim guide gets longer while you charge. The cannon's centre shows the ball's colour.
-- Every peg is Gura's paint bucket and the ball is Gura's paint ball: `assets/bucket_<colour>_0001.png` and
-  `assets/ball_<colour>_0001.png`. Colour IDs: 0 blank, 1 red, 2 blue, 3 yellow, 4 green; IDs above 4 use the
-  blank art tinted. A dead bucket is the blank bucket, greyed. Sizes: `feel.pegSprite`, `feel.ballSprite`.
+- Every peg is drawn as Gura's paint bucket (`assets/bucket_red_0001.png`), with its paint recoloured to the peg's
+  colour (grey for neutral, pale and dull for a dead bucket). Size: `feel.pegSprite`.
 - A paint tray moves along the bottom: catch the ball in it for a free ball.
 
-## Look (pixel art)
-- Everything is pixel art: Gura's 64px sprites drawn with nearest-pixel scaling, the "Press Start 2P" pixel font,
-  and all paint, particles, rings, walls and the cannon drawn as square blocks on a 4px grid (`PX` in `src/game/fx.js`).
+## Look
 - The board is a wall, colour `#ddd6cd`. Paint thrown at it stays: blots, spatter and drips running down.
 - Most buckets sit faded. Targets (dark ring) and bonus buckets (gold star) glow, and any peg that is pulling or pushing the ball lights up
   (a faint tether for pull, a ripple for push).
 - Particles: `feel.particles` multiplies every particle amount (4 = four times the old amount). Shards are mixed paint
-  colours, white and gold, square pixel blocks; the ball leaves a sparkle trail; a win sets off fireworks.
+  colours, white and gold, round drops and tumbling confetti; the ball leaves a sparkle trail; a win sets off fireworks.
 - Every hit explodes: shockwave, flash, colour shards, light sparks and a paint splash that stays on the wall.
   Targets, bonus pegs and combo hits explode bigger.
 

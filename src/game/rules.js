@@ -9,7 +9,7 @@ export const R = {
   pullRange: F.range, balls: RULES.ball.perLevel, takeColor: RULES.ball.takesPegColor,
   flipsPerShot: RULES.ball.colorChangesPerShot, stuckSeconds: RULES.ball.stuckSeconds,
   cannonSweep: RULES.cannon.sweep, cannonSpeed: RULES.cannon.speed,
-  lastSlowmo: RULES.feel.lastTargetSlowmo, slowmoRadius: RULES.feel.slowmoRadius, pegSprite: RULES.feel.pegSprite, ballSprite: RULES.feel.ballSprite,
+  lastSlowmo: RULES.feel.lastTargetSlowmo, slowmoRadius: RULES.feel.slowmoRadius, pegSprite: RULES.feel.pegSprite,
   fx: RULES.feel.particles,
 };
 
@@ -19,4 +19,4 @@ export const LX = W / 2, LY = 112;           // launcher centre (it slides, see 
 export const BY = H - 70, BW = RULES.catcher.width; // paint tray (free-ball catcher) line and width
 export const AREA = { x: 20, y: 150, w: 960, h: 650 };
 export const NAME = 'SPLATTER';             // the game's name
-export const FONT = '"Press Start 2P", monospace'; // pixel font
+export const FONT = 'Rubik, "Arial Black", sans-serif';

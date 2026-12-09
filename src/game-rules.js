@@ -15,8 +15,8 @@ export const RULES = {
     launchMax: 1100,       // launch speed of a full charge, px/s
     chargeTime: 1.1,       // seconds of holding for a full charge
     maxSpeed: 1150,        // speed cap, px/s (keeps the ball from passing through pegs)
-    ballRadius: 12,        // px
-    pegRadius: 14,         // px; the level only gives peg centres
+    ballRadius: 10,        // px
+    pegRadius: 13,         // px; the level only gives peg centres
     wallThickness: 6,      // px; level lines
     pegBounce: 0.75,       // bounce off a peg: 1 = perfect, 0 = stops dead
     wallBounce: 0.8,       // bounce off level lines
@@ -97,8 +97,7 @@ export const RULES = {
   feel: {
     lastTargetSlowmo: 0.3,   // time speed when the ball nears the last mustClear peg (1 = off)
     slowmoRadius: 130,       // px
-    pegSprite: 32,           // drawn size of each paint bucket, px (32 = exactly half of Gura's 64px art)
-    ballSprite: 26,          // drawn size of the ball, px
+    pegSprite: 34,           // drawn size of each paint bucket, px
     particles: 4,            // amount of paint particles in explosions (1 = few, 4 = lots)
   },
 };
