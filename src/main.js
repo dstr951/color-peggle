@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { W, H } from './game/rules.js';
 import { Play } from './game/scene.js';
+import { Tutorial } from './game/tutorial.js';
 import { LevelSelect } from './game/select.js';
 import { loadSaved, buildPanel } from './panel.js';
 
@@ -32,7 +33,7 @@ if (document.fullscreenEnabled || document.webkitFullscreenEnabled) {
 //           game/scene.js (turns, scoring, drawing) · game/levels.js (loads src/levels/*.json, docs/level-format.md)
 const start = () => new Phaser.Game({
   type: Phaser.AUTO, parent: 'game', width: W, height: H, backgroundColor: '#ddd6cd', disableContextMenu: true,
-  scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH }, scene: [LevelSelect, Play],
+  scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH }, scene: [LevelSelect, Play, Tutorial],
 });
 let game = null;
 const boot = () => { game = start(); };
