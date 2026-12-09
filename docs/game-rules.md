@@ -1,4 +1,6 @@
-# Game rules (how the game reads a level)
+# SPLATTER — game rules (how the game reads a level)
+
+The game's name is **SPLATTER** (`NAME` in `src/game/rules.js`). The repo keeps its name.
 
 Levels follow `docs/level-format.md` (build them with `npm run editor`), checked by the same rules as
 `npm run validate-levels` (`src/levels/level-rules.js`). This page says what the game does with them. Tuning numbers: `src/game/rules.js`.
@@ -14,14 +16,21 @@ Levels follow `docs/level-format.md` (build them with `npm run editor`), checked
 - **Same colour pushes** the ball away (up to `pushMax`, kept below gravity so the ball never hovers).
 - **A different colour pulls** the ball, and **the more different the colours, the harder the pull**
   (the opposite side of the wheel pulls hardest; with 2 or 3 colours every pair is "most different").
-- Neutral pegs only bounce.
-- **Every peg disappears the moment it is hit.**
+- Neutral pegs have no force.
+- **Dead buckets**: a neutral peg (colour `0`) of type `normal` is an empty, colourless bucket. It does nothing:
+  no force, no points, no colour change, and it is **not used up** — it stays for the whole level and only bounces
+  the ball (`deadStays`; set it to `false` to make them vanish like before). It does not count for stars.
+  A neutral `target` or `bonus` is not dead: it vanishes when hit like any other peg.
+- **Every peg except a dead bucket disappears the moment it is hit.**
 - **The ball takes the colour of the coloured peg it hits** (`takeColor`), so the forces change mid-flight.
 - Level lines are walls: the ball bounces off them.
 
 ## Cannon and bucket
 - The cannon slides along the shelf at the top (`cannonSweep`, `cannonSpeed`; `cannonSweep: 0` = fixed).
-  Aim with the mouse and time the shot. The cannon's centre shows the ball's colour.
+  Aim with the mouse and time the shot.
+- **Charged shot**: press and hold (mouse, finger or Enter), let go to shoot. The longer you hold, the harder the
+  shot: a quick tap launches at `launchMin`, a full charge (`chargeTime` seconds) at `launchMax`. A ring round
+  the cannon fills blue → yellow → red and the aim guide gets longer while you charge. The cannon's centre shows the ball's colour.
 - Every peg is drawn as Gura's paint bucket (`assets/bucket-red.png`), with its paint recoloured to the peg's
   colour (grey for neutral). Size: `pegSprite`.
 - A paint tray moves along the bottom: catch the ball in it for a free ball.
@@ -30,6 +39,8 @@ Levels follow `docs/level-format.md` (build them with `npm run editor`), checked
 - The board is a wall, colour `#ddd6cd`. Paint thrown at it stays: blots, spatter and drips running down.
 - Most buckets sit faded. Targets (dark ring) and bonus buckets (gold star) glow, and any peg that is pulling or pushing the ball lights up
   (a faint tether for pull, a ripple for push).
+- Particles: `fx` multiplies every particle amount (4 = four times the old amount). Shards are mixed paint
+  colours, white and gold, round drops and tumbling confetti; the ball leaves a sparkle trail; a win sets off fireworks.
 - Every hit explodes: shockwave, flash, colour shards, light sparks and a paint splash that stays on the wall.
   Targets, bonus pegs and combo hits explode bigger.
 
@@ -42,11 +53,30 @@ Levels follow `docs/level-format.md` (build them with `npm run editor`), checked
 | anything else | Treated as `normal`. |
 
 ## Scoring and stars
-- neutral 50 · normal 100 · target 300 · bonus 500. Hitting a peg of the ball's own colour (hard: it pushes) scores ×2.
+- dead bucket 0 · normal 100 · target 300 · bonus 500. Hitting a peg of the ball's own colour (hard: it pushes) scores ×2.
 - Every 5 hits in one shot raises the combo multiplier (up to ×5).
 - 10 balls per level. The moving bucket at the bottom gives a free ball.
-- Stars: 1 = all targets cleared, 2 = 70% of all pegs cleared, 3 = 95%.
+- Stars: 1 = all targets cleared, 2 = 70% of all pegs cleared, 3 = 95% (dead buckets are not counted).
 
 ## Keys
-Click to shoot · Space / right-click: next colour · 1–9: pick a colour · ←/→ and Enter: aim and shoot ·
+Hold and release to shoot (click, finger, or Enter) · Space / right-click: next colour · 1–9: pick a colour · ←/→ and Enter: aim and shoot ·
 R: restart · N / P: next / previous level.
+
+## What is fixed and what the level decides
+
+**Fixed by the game (same in every level; numbers in `src/game/rules.js`):** gravity, ball and peg size,
+same colour pushes / other colour pulls (range and strength), bounce, the ball taking a peg's colour,
+3 colour changes per shot, 10 balls, the charged shot (min/max speed, charge time), the sliding cannon,
+the moving tray (free ball), points, combo, star thresholds, what each peg type does, dead buckets.
+
+**Decided by each level (Daniel's JSON, `docs/level-format.md`):** where every peg is, its colour and its type,
+how many colours the level uses (`max_colors`), and the lines (walls, funnels, ramps).
+
+How this shapes level design:
+- Changing a number in `rules.js` changes **every** level at once. Retune there first, then check each level still plays.
+- The charged shot means the level controls *where* the ball can reach: a target placed low and far needs a
+  full charge, one near the cannon a tap. Design shots that need a weak, a medium and a strong shot.
+- Dead buckets are the level's permanent obstacles: they stay, so use them to guard targets, build gates and
+  bumpers, or make a corridor the ball must pass. They do not need to be cleared and do not cost stars.
+- Colour placement decides the forces: put targets next to an other-colour peg to pull the ball in, or among
+  same-colour pegs to push it away, so the player must change colour to reach them.

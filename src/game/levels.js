@@ -1,7 +1,7 @@
 // Loads every level in src/levels/ (format: docs/level-format.md, owned by the level designer),
 // checks it the same way scripts/validate-levels.js does, and scales it into the play area.
 // A broken file is skipped with its problems listed, never a crash.
-import { AREA } from './rules.js';
+import { AREA, R } from './rules.js';
 
 const files = import.meta.glob(['../levels/*.json', '!../levels/level.schema.json'], { eager: true, import: 'default' });
 import { checkLevelRules } from '../levels/level-rules.js';
@@ -56,4 +56,6 @@ for (const path of Object.keys(files).sort()) {
 }
 
 // Fresh runtime copy for one play of a level
-export const playOf = lv => ({ ...lv, pegs: lv.pegs.map(p => ({ ...p, gone: false, pulse: 0 })) });
+// A dead bucket (R.deadStays): neutral colour and type "normal" — or any type the game does not know.
+export const isDead = p => R.deadStays && !p.color && p.type !== 'target' && p.type !== 'bonus';
+export const playOf = lv => ({ ...lv, pegs: lv.pegs.map(p => ({ ...p, gone: false, pulse: 0, dead: isDead(p), cool: 0 })) });
