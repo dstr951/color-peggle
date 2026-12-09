@@ -3,14 +3,15 @@
 import Phaser from 'phaser';
 import { R, W, H, LX, LY, BY, BW, FONT, NAME } from './rules.js';
 import { step, pegForce } from './physics.js';
-import { colorOf, css, HUES } from './colors.js';
+import { colorOf, css, HUES, spriteOf, SPRITE } from './colors.js';
 import { LEVELS, LEVEL_ERRORS, playOf } from './levels.js';
-import { beep, star } from './fx.js';
+import { beep, star, PX, snap, pxDisc, pxRing, pxLine, pxSquare } from './fx.js';
 import { RULES, pegRule } from '../game-rules.js';
-import bucketUrl from '../../assets/bucket-red.png'; // art by Gura: every peg is this paint bucket
+// Gura's pixel art: assets/ball_<colour>_0001.png and assets/bucket_<colour>_0001.png
+const ART = import.meta.glob('../../assets/*_0001.png', { eager: true, import: 'default' });
 
 export const KEY = { scene: null };
-// The board is a wall (#ddd6cd); a paint bucket at the top throws the paint ball at it.
+// Pixel-art look: the board is a wall (#ddd6cd), every peg is a paint bucket, the cannon throws paint balls.
 const WALL = 0xddd6cd, INK = 0x2b2722, WHITE = 0xffffff, GOLD = 0xffb703;
 const lerpColor = (a, b, t) => {
   const c = (s) => Math.round(((a >> s) & 255) + ((((b >> s) & 255) - ((a >> s) & 255)) * t));
@@ -20,19 +21,30 @@ const lighten = (c, t) => lerpColor(c, WHITE, t);
 
 export class Play extends Phaser.Scene {
   constructor() { super('play'); }
-  preload() { this.load.image('bucket', bucketUrl); }
+  preload() {
+    for (const [path, url] of Object.entries(ART)) {
+      const m = path.match(/(ball|bucket)_(\w+)_0001\.png$/); if (m) this.load.image(`${m[1]}-${m[2]}`, url);
+    }
+  }
+  // a sprite for a ball or bucket of colour id (Gura's art; ids above 4 are the blank art tinted)
+  sprite(kind, id, x, y, size) {
+    const { key, tint } = spriteOf(kind, id);
+    return this.add.image(x, y, key).setScale(size / 64).setTint(tint);
+  }
+  setSprite(img, kind, id) { const { key, tint } = spriteOf(kind, id); img.setTexture(key).setTint(tint); }
   init(data) { this.li = Phaser.Math.Clamp(data?.level ?? 0, 0, Math.max(0, LEVELS.length - 1)); }
 
   create() {
     KEY.scene = this;
     const bg = this.add.graphics();
     bg.fillStyle(WALL, 1).fillRect(0, 0, W, H);
-    for (let i = 0; i < 1400; i++) { // fine plaster grain
-      bg.fillStyle(Math.random() < 0.5 ? 0x000000 : WHITE, 0.03 + Math.random() * 0.04);
-      bg.fillRect(Math.random() * W, Math.random() * H, 1 + Math.random() * 2, 1 + Math.random() * 2);
+    for (let y = 0, row = 0; y < H; y += 32, row++) { // pixel brick wall
+      bg.fillStyle(0x000000, 0.045).fillRect(0, y, W, PX / 2);
+      for (let x = (row % 2) * 32; x < W; x += 64) bg.fillRect(x, y, PX / 2, 32);
     }
-    bg.fillStyle(0x000000, 0.06).fillRect(0, 0, W, 132);  // shelf the bucket slides along
-    bg.fillStyle(0x000000, 0.12).fillRect(0, 132, W, 3);
+    for (let i = 0; i < 900; i++) { bg.fillStyle(Math.random() < 0.5 ? 0x000000 : WHITE, 0.04 + Math.random() * 0.05); bg.fillRect(snap(Math.random() * W), snap(Math.random() * H), PX, PX); }
+    bg.fillStyle(0x000000, 0.07).fillRect(0, 0, W, 132);   // shelf the cannon slides along
+    bg.fillStyle(0x000000, 0.16).fillRect(0, 132, W, PX);
     if (!LEVELS.length) return this.noLevels();
 
     this.lv = playOf(LEVELS[this.li]);
@@ -50,26 +62,31 @@ export class Play extends Phaser.Scene {
     this.paint = this.add.graphics();             // paint splashes stay on the board
     const walls = this.add.graphics();
     for (const L of this.lv.lines) {
-      walls.lineStyle(R.lineW + 4, 0x000000, 0.12).lineBetween(L.x1 + 2, L.y1 + 3, L.x2 + 2, L.y2 + 3);
-      walls.lineStyle(R.lineW, 0x5a534b, 1).lineBetween(L.x1, L.y1, L.x2, L.y2);
-      walls.fillStyle(0x5a534b, 1).fillCircle(L.x1, L.y1, R.lineW / 2).fillCircle(L.x2, L.y2, R.lineW / 2);
+      pxLine(walls, L.x1 + PX, L.y1 + PX, L.x2 + PX, L.y2 + PX, R.lineW + 2, 0x000000, 0.15);
+      pxLine(walls, L.x1, L.y1, L.x2, L.y2, R.lineW + 2, 0x5a534b, 1);
     }
-    this.textures.get('bucket').setFilter(Phaser.Textures.FilterMode.NEAREST);
     this.under = this.add.graphics();             // glows, tethers and ripples under the pegs
-    // every peg is Gura's paint bucket, its paint recoloured to the peg's colour
-    for (let id = 0; id <= this.lv.colors; id++) this.bucketTexture(id);
-    this.bucketTexture('dead');
-    for (const p of this.lv.pegs) p.spr = this.add.image(p.x, p.y, 'bucket-' + (p.dead ? 'dead' : p.color)).setScale(R.pegSprite / 64);
+    // every peg is Gura's paint bucket in its colour; a dead (empty) bucket is the blank one, greyed
+    for (const p of this.lv.pegs) {
+      p.spr = this.sprite('bucket', p.color, snap(p.x), snap(p.y), R.pegSprite);
+      if (p.dead) p.spr.setTint(0x9a9188);
+    }
     this.g = this.add.graphics();
+    this.aimBall = this.sprite('ball', 0, 0, 0, R.ballSprite);
+    this.ballSpr = this.sprite('ball', 0, 0, 0, R.ballSprite).setVisible(false);
+    this.picker = [];                             // colour picker: one of Gura's balls per level colour
+    for (let i = 1; i <= this.lv.colors; i++) this.picker.push(this.sprite('ball', i, 24 + i * 28, 90, 20));
+    this.hudBalls = [];                           // balls left
+    for (let i = 0; i < 20; i++) this.hudBalls.push(this.sprite('ball', 0, 28 + i * 22, 28, 18));
 
-    const st = { fontFamily: FONT, fontSize: '22px', fontStyle: '800', color: '#2b2722' };
-    this.tScore = this.add.text(W - 20, 14, '0', { ...st, fontSize: '30px' }).setOrigin(1, 0);
-    this.tSub = this.add.text(20, 50, '', { ...st, fontSize: '14px', fontStyle: '500', color: '#6b6259' });
-    this.add.text(W / 2, 12, NAME, { ...st, fontSize: '30px', color: '#ffffff', stroke: '#2b2722', strokeThickness: 7 }).setOrigin(0.5, 0)
-      .setTint(0xff4d6d, 0xffbe0b, 0x3a86ff, 0x06d6a0);
-    this.add.text(W - 20, 52, `LEVEL ${this.li + 1}/${LEVELS.length} · ${this.lv.name.toUpperCase()}`, { ...st, fontSize: '14px', fontStyle: '500', color: '#6b6259' }).setOrigin(1, 0);
-    if (LEVEL_ERRORS.length) this.add.text(W / 2, H - 6, `${LEVEL_ERRORS.length} level file(s) skipped: see the browser console`, { ...st, fontSize: '13px', fontStyle: '500', color: '#b5470b' }).setOrigin(0.5, 1);
-    this.tBig = this.add.text(W / 2, H / 2 - 240, 'LAST TARGET!', { ...st, fontSize: '44px', color: '#ffb703', stroke: '#2b2722', strokeThickness: 10 }).setOrigin(0.5).setAlpha(0);
+    const st = { fontFamily: FONT, fontSize: '16px', color: '#2b2722' };
+    this.tScore = this.add.text(W - 20, 16, '0', { ...st, fontSize: '24px' }).setOrigin(1, 0);
+    this.tSub = this.add.text(20, 52, '', { ...st, fontSize: '10px', color: '#6b6259' });
+    this.add.text(W / 2, 14, NAME, { ...st, fontSize: '24px', color: '#ffffff', stroke: '#2b2722', strokeThickness: 6 }).setOrigin(0.5, 0)
+      .setTint(HUES[0], HUES[2], HUES[1], HUES[3]);
+    this.add.text(W - 20, 52, `LEVEL ${this.li + 1}/${LEVELS.length} ${this.lv.name.toUpperCase()}`, { ...st, fontSize: '10px', color: '#6b6259' }).setOrigin(1, 0);
+    if (LEVEL_ERRORS.length) this.add.text(W / 2, H - 8, `${LEVEL_ERRORS.length} LEVEL FILE(S) SKIPPED: SEE THE CONSOLE`, { ...st, fontSize: '10px', color: '#b5470b' }).setOrigin(0.5, 1);
+    this.tBig = this.add.text(W / 2, H / 2 - 240, 'LAST TARGET!', { ...st, fontSize: '32px', color: '#ffb703', stroke: '#2b2722', strokeThickness: 8 }).setOrigin(0.5).setAlpha(0);
 
     this.input.on('pointermove', p => { this.ptr = { x: p.x, y: p.y }; this.aimAt(p); });
     this.input.on('pointerdown', p => {
@@ -82,29 +99,11 @@ export class Play extends Phaser.Scene {
     this.input.on('wheel', (p, o, dx, dy) => { if (this.state === 'aim') this.cycle(dy > 0 ? 1 : -1); });
   }
 
-  // Copy of assets/bucket-red.png with its red paint swapped for colour `id` (shading kept)
-  bucketTexture(id) {
-    const key = 'bucket-' + id; if (this.textures.exists(key)) return;
-    const src = this.textures.get('bucket').getSourceImage(), w = src.width, h = src.height;
-    const tex = this.textures.createCanvas(key, w, h), ctx = tex.getContext();
-    ctx.drawImage(src, 0, 0);
-    const img = ctx.getImageData(0, 0, w, h), d = img.data, dead = id === 'dead', c = dead ? 0xe9e4dc : colorOf(id);
-    const cr = (c >> 16) & 255, cg = (c >> 8) & 255, cb = c & 255;
-    for (let i = 0; i < d.length; i += 4) {
-      if (d[i + 3] && d[i] > 110 && d[i + 1] < 90 && d[i + 2] < 90) { // red paint pixel
-        const k = dead ? 0.55 + 0.45 * Math.min(1, d[i] / 230) : Math.min(1.15, d[i] / 205); // dead: empty, dull inside
-        d[i] = Math.min(255, cr * k); d[i + 1] = Math.min(255, cg * k); d[i + 2] = Math.min(255, cb * k);
-      }
-    }
-    ctx.putImageData(img, 0, 0); tex.refresh();
-    tex.setFilter(Phaser.Textures.FilterMode.NEAREST);
-  }
-
   noLevels() {
     this.state = 'none';
     const lines = LEVEL_ERRORS.flatMap(e => [e.file + ':', ...e.err.slice(0, 6).map(x => '  ' + x)]);
     this.add.text(40, 60, ['NO PLAYABLE LEVEL', '', ...(lines.length ? lines : ['src/levels/ has no level files'])].join('\n'),
-      { fontFamily: FONT, fontSize: '16px', color: '#ffffff', wordWrap: { width: W - 80 } });
+      { fontFamily: FONT, fontSize: '12px', color: '#2b2722', lineSpacing: 8, wordWrap: { width: W - 80 } });
   }
   goto(i) { this.scene.restart({ level: ((i % LEVELS.length) + LEVELS.length) % LEVELS.length }); }
 
@@ -146,26 +145,26 @@ export class Play extends Phaser.Scene {
       const col = !rainbow || roll < 0.55 ? (Math.random() < 0.3 ? lighten(c, 0.35) : c)
         : roll < 0.8 ? HUES[Math.floor(Math.random() * HUES.length)] : roll < 0.9 ? WHITE : GOLD;
       this.parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 60, l: 0.45 + Math.random() * 0.6, c: col,
-        r: 1.5 + Math.random() * 3.5, sq: Math.random() < 0.35, rot: Math.random() * 6.3, spin: (Math.random() - 0.5) * 18 });
+        s: Math.random() < 0.7 ? PX : PX * 2 });
     }
     if (this.parts.length > 4000) this.parts.splice(0, this.parts.length - 4000);
   }
-  splash(x, y, c, big = false) { // paint thrown on the wall: a blot, spatter, and drips that run down
+  splash(x, y, c, big = false) { // pixel paint thrown on the wall: a blot, spatter, and drips that run down
     const pg = this.paint, k = big ? 1.4 : 1;
-    pg.fillStyle(c, 0.85); pg.fillCircle(x, y, (13 + Math.random() * 6) * k);
-    for (let i = 0; i < 7; i++) { const a = Math.random() * 6.283, d = (8 + Math.random() * 10) * k; pg.fillCircle(x + Math.cos(a) * d, y + Math.sin(a) * d, (5 + Math.random() * 6) * k); }
-    for (let i = 0; i < 14 * R.fx; i++) {
+    pxDisc(pg, x, y, (13 + Math.random() * 6) * k, c, 0.9);
+    for (let i = 0; i < 6; i++) { const a = Math.random() * 6.283, d = (10 + Math.random() * 10) * k; pxDisc(pg, x + Math.cos(a) * d, y + Math.sin(a) * d, (5 + Math.random() * 6) * k, c, 0.9); }
+    for (let i = 0; i < 12 * R.fx; i++) {
       const a = Math.random() * 6.283, d = (22 + Math.random() * 70) * k;
-      pg.fillStyle(Math.random() < 0.8 ? c : lighten(c, 0.4), 0.55 + Math.random() * 0.4); pg.fillCircle(x + Math.cos(a) * d, y + Math.sin(a) * d, 1 + Math.random() * 3.5);
+      pxSquare(pg, x + Math.cos(a) * d, y + Math.sin(a) * d, Math.random() < 0.75 ? PX : PX * 2, Math.random() < 0.8 ? c : lighten(c, 0.4), 0.6 + Math.random() * 0.4);
     }
     for (let i = 0, n = 1 + Math.floor(Math.random() * (big ? 4 : 3)); i < n; i++) {
-      const dx = x + (Math.random() - 0.5) * 22 * k, len = 18 + Math.random() * 60 * k, w = 2 + Math.random() * 3;
-      pg.fillStyle(c, 0.8); pg.fillRect(dx - w / 2, y, w, len); pg.fillCircle(dx, y + len, w * 0.9);
+      const dx = snap(x + (Math.random() - 0.5) * 24 * k), len = snap(16 + Math.random() * 60 * k), w = Math.random() < 0.6 ? PX : PX * 2;
+      pg.fillStyle(c, 0.9); pg.fillRect(dx, snap(y), w, len); pg.fillRect(dx - PX / 2, snap(y) + len, w + PX, PX * 1.5);
     }
   }
   pop(x, y, str, color, size = 20) {
-    const t = this.add.text(x, y, str, { fontFamily: FONT, fontSize: size + 'px', fontStyle: '800', color, stroke: '#2b2722', strokeThickness: 5 }).setOrigin(0.5);
-    this.tweens.add({ targets: t, y: y - 46, alpha: 0, scale: 1.25, duration: 800, ease: 'Cubic.easeOut', onComplete: () => t.destroy() });
+    const t = this.add.text(snap(x), snap(y), str, { fontFamily: FONT, fontSize: Math.round(size * 0.6) + 'px', color, stroke: '#2b2722', strokeThickness: 4 }).setOrigin(0.5);
+    this.tweens.add({ targets: t, y: y - 48, alpha: 0, duration: 800, ease: 'Stepped', easeParams: [8], onComplete: () => t.destroy() });
   }
 
   hit(p) {
@@ -221,14 +220,21 @@ export class Play extends Phaser.Scene {
     const left = win ? this.balls * RULES.scoring.leftoverBallPoints : 0;
     this.score += left;
     this.add.rectangle(W / 2, H / 2, W, H, INK, 0.84);
-    this.add.text(W / 2, H / 2 - 140, win ? 'LEVEL CLEARED' : 'OUT OF BALLS', { fontFamily: FONT, fontSize: '54px', fontStyle: '800', color: '#ffffff' }).setOrigin(0.5);
+    this.add.text(W / 2, H / 2 - 140, win ? 'LEVEL CLEARED' : 'OUT OF BALLS', { fontFamily: FONT, fontSize: '32px', color: '#ffffff' }).setOrigin(0.5);
     const g = this.add.graphics();
-    for (let i = 0; i < 3; i++) star(g, W / 2 + (i - 1) * 100, H / 2 - 34, 40, i < n ? GOLD : 0x3a3560);
-    this.add.text(W / 2, H / 2 + 50, 'SCORE ' + this.score.toLocaleString('en'), { fontFamily: FONT, fontSize: '32px', fontStyle: '800', color: '#ffd23f' }).setOrigin(0.5);
-    this.add.text(W / 2, H / 2 + 92, `${Math.round(frac * 100)}% of the pegs cleared` + (left ? `  ·  +${left.toLocaleString('en')} for ${this.balls} ball(s) left` : ''), { fontFamily: FONT, fontSize: '18px', color: '#b9b4e6' }).setOrigin(0.5);
-    const next = win ? (this.li + 1 < LEVELS.length ? 'click for the next level' : 'click to start again from level 1') : 'click or press R to try again';
-    this.add.text(W / 2, H / 2 + 140, next, { fontFamily: FONT, fontSize: '20px', color: '#ffffff' }).setOrigin(0.5);
+    for (let i = 0; i < 3; i++) this.pxStar(g, W / 2 + (i - 1) * 100, H / 2 - 34, 40, i < n ? GOLD : 0x4a4540);
+    this.add.text(W / 2, H / 2 + 50, 'SCORE ' + this.score.toLocaleString('en'), { fontFamily: FONT, fontSize: '24px', color: '#ffd23f' }).setOrigin(0.5);
+    this.add.text(W / 2, H / 2 + 92, `${Math.round(frac * 100)}% CLEARED` + (left ? `  +${left.toLocaleString('en')} FOR ${this.balls} BALL(S) LEFT` : ''), { fontFamily: FONT, fontSize: '12px', color: '#d8d0c4' }).setOrigin(0.5);
+    const next = win ? (this.li + 1 < LEVELS.length ? 'CLICK FOR THE NEXT LEVEL' : 'CLICK TO START AGAIN') : 'CLICK OR PRESS R TO TRY AGAIN';
+    this.add.text(W / 2, H / 2 + 140, next, { fontFamily: FONT, fontSize: '14px', color: '#ffffff' }).setOrigin(0.5);
     beep(win ? 523 : 160, 0.4, 'triangle', 0.12);
+  }
+
+  pxStar(g, cx, cy, r, color) { // pixel star: blocks inside a 5-point star
+    g.fillStyle(color, 1);
+    const inside = (x, y) => { const a = Math.atan2(y, x) + Math.PI / 2, k = ((a % (Math.PI * 2 / 5)) + Math.PI * 2 / 5) % (Math.PI * 2 / 5) / (Math.PI * 2 / 5);
+      const lim = r * (0.45 + 0.55 * Math.abs(1 - 2 * k) ** 1.6); return Math.hypot(x, y) <= lim; };
+    for (let y = -r; y <= r; y += PX) for (let x = -r; x <= r; x += PX) if (inside(x + PX / 2, y + PX / 2)) g.fillRect(snap(cx + x), snap(cy + y), PX, PX);
   }
 
   physics(h) {
@@ -269,8 +275,8 @@ export class Play extends Phaser.Scene {
 
   draw() {
     const g = this.g, b = this.ball, T = this.t / 1000; g.clear();
-    // pegs (paint buckets): most sit faded; targets and bonus buckets glow, and any bucket acting on the
-    // ball lights up (pull draws a faint tether, push a ripple)
+    // buckets: most sit a little faded; targets and bonus buckets glow, and any bucket acting on the ball
+    // lights up (pull draws a dotted pixel tether, push a pixel ripple)
     const u = this.under; u.clear();
     for (const p of this.lv.pegs) {
       if (p.gone) continue;
@@ -279,81 +285,71 @@ export class Play extends Phaser.Scene {
       let lit = special;
       if (f) {
         const s = Math.min(1, Math.hypot(f[0], f[1]) / 1500);
-        if (!f[2]) { u.lineStyle(2 + 3 * s, col, 0.15 + 0.45 * s); u.lineBetween(b.x, b.y, p.x, p.y); }
-        else { u.lineStyle(2, col, 0.5 * s + 0.15); u.strokeCircle(p.x, p.y, r + 10 + 10 * s + 4 * Math.sin(T * 12)); }
-        u.fillStyle(col, 0.3 + 0.3 * s); u.fillCircle(p.x, p.y, r + 10);
+        if (!f[2]) pxLine(u, b.x, b.y, p.x, p.y, PX + (s > 0.5 ? PX : 0), col, 0.25 + 0.5 * s, PX);
+        else pxRing(u, p.x, p.y, r + 12 + 10 * s + 4 * Math.sin(T * 12), PX, col, 0.3 + 0.5 * s);
+        pxDisc(u, p.x, p.y, r + 10, col, 0.3 + 0.3 * s);
         lit = true;
-      } else if (special) { u.fillStyle(col, 0.3 + 0.1 * Math.sin(T * 4)); u.fillCircle(p.x, p.y, r + 10); }
-      else if (!p.dead) { u.fillStyle(col, 0.14); u.fillCircle(p.x, p.y, r + 6); }
-      if (p.dead) { p.spr.setAlpha(0.9); continue; }
-      p.spr.setAlpha(lit ? 1 : 0.85);
-      if (rule.mustClear) { g.lineStyle(3, INK, 0.9); g.strokeCircle(p.x, p.y, r + 7 + Math.sin(T * 4) * 1.2); }
-      if (rule.extraBalls > 0) star(g, p.x + r * 0.9, p.y - r * 0.9, 7, GOLD);
-      if (p.hp > 1 || p.cracks) { // tough peg: hits left as dots, cracks drawn over the bucket
-        for (let i = 0; i < p.hp; i++) { g.fillStyle(INK, 0.85); g.fillCircle(p.x - (p.hp - 1) * 4 + i * 8, p.y + r + 8, 2.5); }
-        for (let i = 0; i < (p.cracks || 0); i++) { const a = 0.6 + i * 2.1; g.lineStyle(2, INK, 0.9); g.lineBetween(p.x, p.y, p.x + Math.cos(a) * r, p.y + Math.sin(a) * r); }
+      } else if (special) pxDisc(u, p.x, p.y, r + 10, col, 0.3 + 0.1 * Math.sin(T * 4));
+      if (p.dead) { p.spr.setAlpha(0.75); continue; }
+      p.spr.setAlpha(lit ? 1 : 0.8);
+      if (rule.mustClear) pxRing(g, p.x, p.y, r + 8 + (Math.sin(T * 4) > 0 ? PX : 0), PX, INK, 0.9);
+      if (rule.extraBalls > 0) this.pxStar(g, p.x + r, p.y - r, 9, GOLD);
+      if (p.hp > 1 || p.cracks) { // tough bucket: hits left as blocks, cracks drawn over it
+        for (let i = 0; i < p.hp; i++) pxSquare(g, p.x - (p.hp - 1) * 5 + i * 10, p.y + r + 10, PX * 1.5, INK, 0.9);
+        for (let i = 0; i < (p.cracks || 0); i++) { const a = 0.6 + i * 2.1; pxLine(g, p.x, p.y, p.x + Math.cos(a) * r, p.y + Math.sin(a) * r, PX, INK, 0.9); }
       }
     }
-    // explosions: shockwave ring + flash
+    // explosions: pixel shockwave rings + flash
     for (const q of this.rings) {
       const k = q.t / 0.45, e = 1 - (1 - k) ** 3, R0 = q.big ? 95 : 60;
-      g.lineStyle((1 - k) * (q.big ? 10 : 6) + 1, q.c, 1 - k); g.strokeCircle(q.x, q.y, 10 + R0 * e);
-      g.lineStyle((1 - k) * 3, lighten(q.c, 0.5), (1 - k) * 0.8); g.strokeCircle(q.x, q.y, 6 + R0 * 0.7 * e);
-      if (k < 0.35) { g.fillStyle(q.c, (0.35 - k) * 2.4); g.fillCircle(q.x, q.y, 22 + 30 * k); g.fillStyle(WHITE, (0.35 - k) * 2); g.fillCircle(q.x, q.y, 8 + 8 * k); }
+      pxRing(g, q.x, q.y, 10 + R0 * e, q.big ? PX * 2 : PX, q.c, 1 - k);
+      pxRing(g, q.x, q.y, 6 + R0 * 0.65 * e, PX, lighten(q.c, 0.5), (1 - k) * 0.8);
+      if (k < 0.35) { pxDisc(g, q.x, q.y, 22 + 30 * k, q.c, (0.35 - k) * 2.4); pxDisc(g, q.x, q.y, 8 + 8 * k, WHITE, (0.35 - k) * 2); }
     }
-    // launcher + short aim guide (direction only)
+    // cannon + aim guide (longer the harder the charge)
     const aiming = this.state === 'aim' || this.state === 'charge', pw = this.state === 'charge' ? this.power() : 0;
-    const c = Math.cos(this.aim), s = Math.sin(this.aim), bc = colorOf(aiming ? this.color : (b ? b.color : this.color));
+    const c = Math.cos(this.aim), s = Math.sin(this.aim), bcId = aiming ? this.color : (b ? b.color : this.color), bc = colorOf(bcId);
     const X = this.cx;
-    g.lineStyle(4, 0x000000, 0.18).lineBetween(LX - R.cannonSweep - 40, LY, LX + R.cannonSweep + 40, LY); // rail
-    // aim guide: longer the harder the charge
-    if (aiming) { const n = 5 + Math.round(9 * pw); for (let i = 1; i <= n; i++) { g.fillStyle(bc, 0.9 - i * 0.055); g.fillCircle(X + c * (56 + i * 20), LY + s * (56 + i * 20), Math.max(1.5, 4.8 - i * 0.25)); } }
-    // charge meter: a ring round the cannon that fills from cold to hot, shaking when full
-    if (this.state === 'charge') {
-      const j = pw >= 1 ? Math.sin(T * 60) * 1.5 : 0, steps = 24;
-      g.lineStyle(9, 0x000000, 0.18).beginPath().arc(X, LY, 42, 0, Math.PI * 2).strokePath();
+    g.fillStyle(0x000000, 0.2).fillRect(snap(LX - R.cannonSweep - 40), LY - PX / 2, snap(2 * R.cannonSweep + 80), PX); // rail
+    if (aiming) { const n = 5 + Math.round(9 * pw); for (let i = 1; i <= n; i++) pxSquare(g, X + c * (56 + i * 20), LY + s * (56 + i * 20), i < n / 2 ? PX * 2 : PX, bc, 0.95 - i * 0.05); }
+    if (this.state === 'charge') { // charge meter: pixel ring round the cannon, cold to hot, shaking when full
+      const j = pw >= 1 ? (Math.sin(T * 60) > 0 ? PX : 0) : 0, steps = 28;
+      pxRing(g, X, LY, 44, PX * 2, 0x000000, 0.18);
       for (let i = 0; i < steps * pw; i++) {
-        const a0 = -Math.PI / 2 + (i / steps) * Math.PI * 2, a1 = a0 + Math.PI * 2 / steps + 0.01;
-        g.lineStyle(9, i / steps < 0.6 ? lerpColor(0x3a86ff, 0xffbe0b, i / steps / 0.6) : lerpColor(0xffbe0b, 0xff4d6d, (i / steps - 0.6) / 0.4), 1);
-        g.beginPath().arc(X + j, LY, 42, a0, a1).strokePath();
+        const a = -Math.PI / 2 + (i / steps) * Math.PI * 2, t = i / steps;
+        pxSquare(g, X + j + Math.cos(a) * 44, LY + Math.sin(a) * 44, PX * 2, t < 0.6 ? lerpColor(HUES[1], HUES[2], t / 0.6) : lerpColor(HUES[2], HUES[0], (t - 0.6) / 0.4), 1);
       }
-      g.fillStyle(bc, 0.18 + 0.3 * pw).fillCircle(X, LY, 40 + 14 * pw);
+      pxDisc(g, X, LY, 40 + 14 * pw, bc, 0.18 + 0.3 * pw);
     }
-    g.lineStyle(20, 0x3d3a36, 1).lineBetween(X, LY, X + c * 44, LY + s * 44);
-    g.fillStyle(0x3d3a36, 1).fillCircle(X, LY, 30);
-    g.fillStyle(bc, 1).fillCircle(X, LY, 12);
-    if (aiming) { g.fillStyle(bc, 1).fillCircle(X + c * 44, LY + s * 44, R.ballR * (1 + 0.35 * pw)); g.fillStyle(WHITE, 0.5).fillCircle(X + c * 44 - 3, LY + s * 44 - 3, 3.5); }
+    pxLine(g, X, LY, X + c * 40, LY + s * 40, 20, 0x3d3a36, 1);       // barrel
+    pxLine(g, X + c * 34, LY + s * 34, X + c * 44, LY + s * 44, 24, 0x2b2722, 1); // muzzle
+    pxDisc(g, X, LY, 28, 0x3d3a36, 1);
+    pxDisc(g, X - 6, LY - 6, 8, 0x6b6259, 1);                         // highlight
+    pxDisc(g, X, LY, 12, bc, 1);
+    this.aimBall.setVisible(aiming).setPosition(snap(X + c * 46), snap(LY + s * 46)).setScale(R.ballSprite / 64 * (1 + 0.3 * pw));
+    if (aiming) this.setSprite(this.aimBall, 'ball', bcId);
     // paint tray at the bottom: catch the ball for a free one
     if (RULES.catcher.enabled) {
-    g.fillStyle(0x000000, 0.12).fillRoundedRect(this.bucket - BW / 2 + 3, BY + 2, BW, 26, 8);
-    g.fillStyle(0x5a534b, 1).fillRoundedRect(this.bucket - BW / 2, BY - 4, BW, 26, 8);
-    g.fillStyle(GOLD, 1).fillRoundedRect(this.bucket - BW / 2 + 6, BY - 4, BW - 12, 8, 4);
+      const tx = snap(this.bucket - BW / 2);
+      g.fillStyle(0x000000, 0.15).fillRect(tx + PX, BY + PX, snap(BW), 24);
+      g.fillStyle(0x5a534b, 1).fillRect(tx, BY - PX, snap(BW), 24);
+      g.fillStyle(GOLD, 1).fillRect(tx + PX * 2, BY - PX, snap(BW) - PX * 4, PX * 2);
     }
-    // colour picker dots under the launcher
-    if (aiming) for (let i = 1; i <= this.lv.colors; i++) {
-      const x = 20 + i * 24, y = 86;
-      if (i === this.color) { g.lineStyle(2, INK, 1).strokeCircle(x, y, 11); }
-      g.fillStyle(colorOf(i), 1).fillCircle(x, y, i === this.color ? 8 : 6);
-    }
-    // ball and trail
+    // colour picker (Gura's balls) and balls left
+    this.picker.forEach((img, i) => { img.setVisible(aiming).setScale((i + 1 === this.color ? 26 : 18) / 64); });
+    if (aiming && this.color) pxRing(g, this.picker[this.color - 1].x, 90, 16, PX, INK, 1);
+    this.hudBalls.forEach((img, i) => img.setVisible(i < this.balls));
+    // ball (Gura's sprite) and its pixel trail
     if (b) {
-      this.trail.forEach((q, i) => { const k = i / this.trail.length; g.fillStyle(colorOf(q.c), k * 0.7); g.fillCircle(q.x, q.y, R.ballR * (0.3 + 0.9 * k)); });
-      const bcol = colorOf(b.color);
-      g.fillStyle(bcol, 0.3).fillCircle(b.x, b.y, R.ballR + 7);
-      g.fillStyle(bcol, 1).fillCircle(b.x, b.y, R.ballR);
-      g.lineStyle(2, INK, 0.9).strokeCircle(b.x, b.y, R.ballR);
-      g.fillStyle(WHITE, 0.6).fillCircle(b.x - 3, b.y - 3, 3.5);
-    }
-    for (const q of this.parts) {
-      g.fillStyle(q.c, Math.min(1, q.l * 2.2));
-      if (q.sq) { const w = q.r * 2.2 * Math.abs(Math.cos(q.rot)) + 1; g.fillRect(q.x - w / 2, q.y - q.r, w, q.r * 2); } // tumbling confetti
-      else g.fillCircle(q.x, q.y, q.r);
-    }
-    // HUD: balls as dots
-    for (let i = 0; i < Math.min(this.balls, 20); i++) { g.fillStyle(INK, 0.85); g.fillCircle(28 + i * 20, 28, 7); }
+      this.trail.forEach((q, i) => { const k = i / this.trail.length; pxSquare(g, q.x, q.y, k > 0.6 ? PX * 3 : k > 0.3 ? PX * 2 : PX, colorOf(q.c), k * 0.8); });
+      pxDisc(g, b.x, b.y, R.ballR + 8, colorOf(b.color), 0.25);
+      this.setSprite(this.ballSpr, 'ball', b.color);
+      this.ballSpr.setVisible(true).setPosition(snap(b.x), snap(b.y));
+    } else this.ballSpr.setVisible(false);
+    for (const q of this.parts) pxSquare(g, q.x, q.y, q.s, q.c, Math.min(1, q.l * 2.2));
     const tl = this.targetsLeft().length;
-    this.tSub.setText(`TARGETS ${tl}` + (this.state === 'fly' ? `   ·   COLOUR CHANGES LEFT ${this.flips}` : this.state === 'charge' ? `   ·   POWER ${Math.round(this.power() * 100)}%`
-      : `   ·   HOLD TO CHARGE, LET GO TO SHOOT` + (this.lv.colors ? `   ·   SPACE, WHEEL OR 1-${this.lv.colors}: COLOUR` : '')));
+    this.tSub.setText(`TARGETS ${tl}` + (this.state === 'fly' ? `  COLOUR CHANGES ${this.flips}` : this.state === 'charge' ? `  POWER ${Math.round(this.power() * 100)}%`
+      : `  HOLD=CHARGE` + (this.lv.colors ? `  SPACE=COLOUR` : '')));
     this.tScore.setText(this.score.toLocaleString('en'));
   }
 }

@@ -7,7 +7,7 @@ what counts for stars, and how many points each thing is worth. Change a value t
 
 | Section in `src/game-rules.js` | Decides |
 |---|---|
-| `physics` | gravity, launch speed, speed cap, sizes, bounciness |
+| `physics` | gravity, charged-shot speeds (`launchMin`, `launchMax`, `chargeTime`), speed cap, sizes, bounciness |
 | `colorForce` | what same / different colours do (`'push'`, `'pull'`, `'none'`), whether colour difference matters, range and strength, on/off |
 | `ball` | balls per level, does the ball take the peg's colour, colour changes per shot |
 | `pegTypes` | for each level `type` (`normal`, `target`, `bonus`, or any new one): points, hits to break, must-clear, extra balls, counts for stars |
@@ -33,9 +33,9 @@ Levels follow `docs/level-format.md` (build them with `npm run editor`), checked
 - **A different colour pulls** the ball, and **the more different the colours, the harder the pull**
   (the opposite side of the wheel pulls hardest; with 2 or 3 colours every pair is "most different").
 - Neutral pegs have no force.
-- **Dead buckets**: a neutral peg (colour `0`) of type `normal` is an empty, colourless bucket. It does nothing:
+- **Dead buckets**: a neutral peg (colour `0`) whose type is not must-clear and gives no balls (e.g. `normal`) is an empty, colourless bucket. It does nothing:
   no force, no points, no colour change, and it is **not used up** — it stays for the whole level and only bounces
-  the ball (`deadStays`; set it to `false` to make them vanish like before). It does not count for stars.
+  the ball (`neutral.deadBuckets` in `src/game-rules.js`; `false` makes them break like before). It does not count for stars.
   A neutral `target` or `bonus` is not dead: it vanishes when hit like any other peg.
 - **Every peg except a dead bucket disappears the moment it is hit.**
 - **The ball takes the colour of the coloured peg it hits** (`takeColor`), so the forces change mid-flight.
@@ -47,16 +47,19 @@ Levels follow `docs/level-format.md` (build them with `npm run editor`), checked
 - **Charged shot**: press and hold (mouse, finger or Enter), let go to shoot. The longer you hold, the harder the
   shot: a quick tap launches at `launchMin`, a full charge (`chargeTime` seconds) at `launchMax`. A ring round
   the cannon fills blue → yellow → red and the aim guide gets longer while you charge. The cannon's centre shows the ball's colour.
-- Every peg is drawn as Gura's paint bucket (`assets/bucket-red.png`), with its paint recoloured to the peg's
-  colour (grey for neutral). Size: `pegSprite`.
+- Every peg is Gura's paint bucket and the ball is Gura's paint ball: `assets/bucket_<colour>_0001.png` and
+  `assets/ball_<colour>_0001.png`. Colour IDs: 0 blank, 1 red, 2 blue, 3 yellow, 4 green; IDs above 4 use the
+  blank art tinted. A dead bucket is the blank bucket, greyed. Sizes: `feel.pegSprite`, `feel.ballSprite`.
 - A paint tray moves along the bottom: catch the ball in it for a free ball.
 
-## Look
+## Look (pixel art)
+- Everything is pixel art: Gura's 64px sprites drawn with nearest-pixel scaling, the "Press Start 2P" pixel font,
+  and all paint, particles, rings, walls and the cannon drawn as square blocks on a 4px grid (`PX` in `src/game/fx.js`).
 - The board is a wall, colour `#ddd6cd`. Paint thrown at it stays: blots, spatter and drips running down.
 - Most buckets sit faded. Targets (dark ring) and bonus buckets (gold star) glow, and any peg that is pulling or pushing the ball lights up
   (a faint tether for pull, a ripple for push).
-- Particles: `fx` multiplies every particle amount (4 = four times the old amount). Shards are mixed paint
-  colours, white and gold, round drops and tumbling confetti; the ball leaves a sparkle trail; a win sets off fireworks.
+- Particles: `feel.particles` multiplies every particle amount (4 = four times the old amount). Shards are mixed paint
+  colours, white and gold, square pixel blocks; the ball leaves a sparkle trail; a win sets off fireworks.
 - Every hit explodes: shockwave, flash, colour shards, light sparks and a paint splash that stays on the wall.
   Targets, bonus pegs and combo hits explode bigger.
 
