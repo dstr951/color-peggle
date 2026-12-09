@@ -1,7 +1,8 @@
 // The play scene: turn flow, scoring, input and everything the player sees.
 // Rules/tuning → rules.js · ball movement → physics.js · colours → colors.js · levels → src/levels/*.json
 import Phaser from 'phaser';
-import { R, W, H, LX, LY, BY, FONT, NAME, TOUCH, FIELD, PORTRAIT, UI_H, colorButtons } from './rules.js';
+import frameUrl from '../../assets/9panel-ui.png';
+import { R, W, H, HUD_H, LX, LY, BY, FONT, NAME, TOUCH, FIELD, PORTRAIT, UI_H, colorButtons } from './rules.js';
 import { step, pegForce, gravityFactor } from './physics.js';
 import { colorOf, paintOf, css, HUES } from './colors.js';
 import { LEVELS, LEVEL_ERRORS, playOf, saveBest } from './levels.js';
@@ -18,7 +19,8 @@ const ART = Object.fromEntries(Object.entries(
 export const KEY = { scene: null, tutorial: null };
 const HELD = {}; // arrow keys held down right now
 // colour picker buttons under the score line: big enough for a finger on phones
-const PICK = TOUCH ? { x0: 12, dx: 54, y: 104, r: 22 } : { x0: 20, dx: 24, y: 86, r: 12 };
+const PICK = TOUCH ? { x0: 24, dx: 54, y: 130, r: 22 } : { x0: 32, dx: 24, y: 94, r: 12 };
+const IN = 40, RX = W - 50;   // stats bar content: left margin (inside the frame), right edge (the ⚙ and full screen buttons sit over the frame's right end)
 // The board is a wall (#ddd6cd); a paint bucket at the top throws the paint ball at it.
 const WALL = 0xddd6cd, INK = 0x2b2722, WHITE = 0xffffff, GOLD = 0xffb703;
 const lerpColor = (a, b, t) => {
@@ -30,6 +32,7 @@ const lighten = (c, t) => lerpColor(c, WHITE, t);
 export class Play extends Phaser.Scene {
   constructor() { super('play'); }
   preload() {
+    this.load.image('hud_frame', frameUrl);
     for (const [file, url] of Object.entries(ART)) this.load.image(file.replace('_0001.png', ''), url);
     for (const [id, { asset }] of Object.entries(RULES.paints)) if (!ART[asset]) console.warn(`RULES.paints[${id}]: assets/${asset} not found`);
   }
@@ -110,18 +113,21 @@ export class Play extends Phaser.Scene {
     this.fg = this.add.graphics();                // particles over the ball
 
     const st = { fontFamily: FONT, fontSize: '22px', fontStyle: '800', color: '#2b2722' };
-    this.tScore = this.add.text(W - 20, 14, '0', { ...st, fontSize: TOUCH ? '40px' : '30px' }).setOrigin(1, 0);
-    this.tSub = this.add.text(20, 50, '', { ...st, fontSize: TOUCH ? '24px' : '14px', fontStyle: TOUCH ? '800' : '500', color: '#6b6259' });
+    // wooden frame round the stats bar (assets/9panel-ui.png: 192px, 12px border, drawn 2x, pixels kept sharp)
+    this.textures.get('hud_frame').setFilter(Phaser.Textures.FilterMode.NEAREST);
+    this.add.nineslice(0, 0, 'hud_frame', undefined, W / 2, HUD_H / 2, 12, 12, 12, 12).setOrigin(0).setScale(2);
+    this.tScore = this.add.text(RX, 28, '0', { ...st, fontSize: TOUCH ? '40px' : '30px' }).setOrigin(1, 0);
+    this.tSub = this.add.text(IN, TOUCH ? 62 : 62, '', { ...st, fontSize: TOUCH ? '24px' : '14px', fontStyle: TOUCH ? '800' : '500', color: '#6b6259' });
     if (PORTRAIT) { // phone upright: score and info large, in the free space between the catcher and the colour buttons
       const top = this.by + 60, bot = H - UI_H - 20, mid = Math.max(top + 70, (top + bot) / 2);
       this.tScore.setOrigin(0.5).setPosition(W / 2, mid - 45).setFontSize(Math.min(110, Math.max(56, (bot - top) * 0.28)));
       this.tSub.setOrigin(0.5).setPosition(W / 2, mid + 40).setFontSize(34);
     }
-    this.add.text(W / 2, 12, NAME, { ...st, fontSize: '30px', color: '#ffffff', stroke: '#2b2722', strokeThickness: 7 }).setOrigin(0.5, 0)
+    this.add.text(W / 2, 28, NAME, { ...st, fontSize: '30px', color: '#ffffff', stroke: '#2b2722', strokeThickness: 7 }).setOrigin(0.5, 0)
       .setTint(HUES[0], HUES[2], HUES[1], HUES[3]);
-    this.add.text(W - 20, TOUCH ? 64 : 52, TOUCH ? `LEVEL ${this.li + 1}/${LEVELS.length}` : `LEVEL ${this.li + 1}/${LEVELS.length} · ${this.lv.name.toUpperCase()}`, { ...st, fontSize: TOUCH ? '22px' : '14px', fontStyle: '500', color: '#6b6259' }).setOrigin(1, 0);
+    this.add.text(RX, TOUCH ? 70 : 64, TOUCH ? `LEVEL ${this.li + 1}/${LEVELS.length}` : `LEVEL ${this.li + 1}/${LEVELS.length} · ${this.lv.name.toUpperCase()}`, { ...st, fontSize: TOUCH ? '22px' : '14px', fontStyle: '500', color: '#6b6259' }).setOrigin(1, 0);
     if (LEVEL_ERRORS.length) this.add.text(W / 2, H - 6, `${LEVEL_ERRORS.length} level file(s) skipped: see the browser console`, { ...st, fontSize: '13px', fontStyle: '500', color: '#b5470b' }).setOrigin(0.5, 1);
-    this.tMenu = this.add.text(W - 20, TOUCH ? 92 : 72, TOUCH ? '◀ LEVELS' : '◀ LEVELS (ESC)', { ...st, fontSize: TOUCH ? '26px' : '13px', fontStyle: '800', color: '#6b6259',
+    this.tMenu = this.add.text(RX, TOUCH ? 96 : 84, TOUCH ? '◀ LEVELS' : '◀ LEVELS (ESC)', { ...st, fontSize: TOUCH ? '26px' : '13px', fontStyle: '800', color: '#6b6259',
       ...(TOUCH ? { backgroundColor: '#e9e2d8', padding: { x: 14, y: 8 } } : {}) })
       .setOrigin(1, 0).setInteractive({ useHandCursor: true })
       .on('pointerover', () => this.tMenu.setColor('#2b2722')).on('pointerout', () => this.tMenu.setColor('#6b6259'));
@@ -587,7 +593,7 @@ export class Play extends Phaser.Scene {
       else dot(fg, q.x, q.y, q.r, q.c, al, R.px);
     }
     // HUD: balls as dots
-    for (let i = 0; i < Math.min(this.balls, 20); i++) { g.fillStyle(INK, 0.85); g.fillCircle(28 + i * 20, 28, 7); }
+    for (let i = 0; i < Math.min(this.balls, 20); i++) { g.fillStyle(INK, 0.85); g.fillCircle(IN + 8 + i * 20, 40, 7); }
     const tl = this.targetsLeft().length;
     const C = RULES.scoring.combo, nextT = C.enabled && this.tiers().find(t => this.hits < t[0]);
     const gNow = this.state === 'fly' && this.ball ? gravityFactor(this.ball) : 1;
