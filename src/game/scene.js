@@ -210,6 +210,7 @@ export class Play extends Phaser.Scene {
     const now = this.waiting.filter(p => this.lesson.shows(p));
     this.waiting = this.waiting.filter(p => !now.includes(p));
     for (const p of now) { this.lv.pegs.push(p); p.spr.setVisible(true); p.ol.setVisible(true); }
+    this.color = this.lesson.current.startColor ?? this.color;
     this.showPrompt();
     beep(784, 0.18, 'sine', 0.1);
   }

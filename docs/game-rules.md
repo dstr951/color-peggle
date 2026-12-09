@@ -150,7 +150,7 @@ The line names the control for the device (right-click on a computer, tap on a p
 next step starts at once. Balls never run out, and
 finishing one gives 3 stars (no leftover-ball bonus, no score goals).
 - **basics** (first level): shoot; pick blue; another colour pulls; your own colour pushes; a ringed bucket repaints
-  you. A browser that has not won it opens straight into it, and the level list stays closed until it is won.
+  you; hitting a bucket pauses gravity. A browser that has not won it opens straight into it, and the level list stays closed until it is won.
 - **midflight**: the ball stops in the air until you switch to blue, then a step to switch freely.
 
 ## Phones and tablets
