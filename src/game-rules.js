@@ -98,7 +98,8 @@ export const RULES = {
     lastTargetSlowmo: 0.3,   // time speed when the ball nears the last mustClear peg (1 = off)
     slowmoRadius: 130,       // px
     pegSprite: 34,           // drawn size of each paint bucket, px
-    particles: 4,            // amount of paint particles in explosions (1 = few, 4 = lots)
+    particles: 1.5,          // amount of paint particles in explosions (1 = few, 4 = lots)
+    paintOnWall: 0.45,       // how strong the paint left on the wall shows (0 = none, 1 = full); low keeps the board readable
   },
 };
 
