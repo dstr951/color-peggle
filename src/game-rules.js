@@ -104,9 +104,10 @@ export const RULES = {
   },
 
   // ---- 7. Winning and stars ------------------------------------------------------------------------
-  // Star 1: all mustClear pegs broken (that is the win). Stars 2 and 3: share of counted pegs broken.
-  // If a level has no mustClear pegs, every coloured peg must be cleared (and if none, every peg).
-  stars: { two: 0.7, three: 0.95 },
+  // The level is won when EVERY bucket is broken (the moment the last one breaks, the level ends). Out of balls
+  // with a bucket left = failed, 0 stars. Win = 1 star. Stars 2 and 3: final score (with the leftover-ball bonus)
+  // at least this many times the level's base points (the sum of every bucket's plain points).
+  stars: { two: 3, three: 6 },
 
   // ---- 8. Cannon and catcher -----------------------------------------------------------------------
   cannon: {
