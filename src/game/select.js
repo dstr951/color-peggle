@@ -32,9 +32,10 @@ export class LevelSelect extends Phaser.Scene {
       return;
     }
 
-    const best = loadBest(), left = (W - COLS * CW - (COLS - 1) * GAP) / 2;
+    const best = loadBest();
     this.cards = LEVELS.map((lv, i) => {
-      const x = left + (i % COLS) * (CW + GAP), y = TOP + Math.floor(i / COLS) * (CH + GAP);
+      const inRow = Math.min(COLS, LEVELS.length - (i - (i % COLS))); // a short last row is centred
+      const x = (W - inRow * CW - (inRow - 1) * GAP) / 2 + (i % COLS) * (CW + GAP), y = TOP + Math.floor(i / COLS) * (CH + GAP);
       const g = this.add.graphics();
       this.preview(g, lv, x, y);
       this.add.text(x + 12, y + PH + 10, `${i + 1}. ${lv.name.toUpperCase()}`, { ...st, fontSize: '17px' });
@@ -48,12 +49,12 @@ export class LevelSelect extends Phaser.Scene {
       hit.on('pointerdown', () => this.play(i));
       return { x, y };
     });
-    this.frame = this.add.graphics();
-    this.pick(this.sel, true);
-
     // scroll when there are more levels than fit on the screen
     const bottom = TOP + Math.ceil(LEVELS.length / COLS) * (CH + GAP) + 10;
     this.maxScroll = Math.max(0, bottom - H);
+    this.frame = this.add.graphics();
+    this.pick(this.sel, true);
+
     this.input.on('wheel', (p, o, dx, dy) => this.scrollTo(this.cameras.main.scrollY + dy));
 
     this.input.keyboard.on('keydown', e => {
