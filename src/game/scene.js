@@ -115,7 +115,7 @@ export class Play extends Phaser.Scene {
     const st = { fontFamily: FONT, fontSize: '22px', fontStyle: '800', color: '#2b2722' };
     // wooden frame round the stats bar (assets/9panel-ui.png: 192px, 12px border, drawn 2x, pixels kept sharp)
     this.textures.get('hud_frame').setFilter(Phaser.Textures.FilterMode.NEAREST);
-    this.add.nineslice(0, 0, 'hud_frame', undefined, W / 2, HUD_H / 2, 12, 12, 12, 12).setOrigin(0).setScale(2);
+    this.add.nineslice(0, 0, 'hud_frame', undefined, W / 2, HUD_H / 2, 12, 12, 12, 12).setOrigin(0).setScale(2).setDepth(-1);   // under everything: the ball dots are drawn by this.g, made earlier
     this.tScore = this.add.text(RX, 28, '0', { ...st, fontSize: TOUCH ? '40px' : '30px' }).setOrigin(1, 0);
     this.tSub = this.add.text(IN, TOUCH ? 62 : 62, '', { ...st, fontSize: TOUCH ? '24px' : '14px', fontStyle: TOUCH ? '800' : '500', color: '#6b6259' });
     if (PORTRAIT) { // phone upright: score and info large, in the free space between the catcher and the colour buttons
