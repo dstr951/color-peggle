@@ -183,8 +183,9 @@ export class Play extends Phaser.Scene {
       .setOrigin(0.5, 1).setVisible(this.lv.colors > 0);
     label.x = Math.max(label.x, FIELD.x0 + label.width / 2 + 8);   // phones: the bigger text stays on the board
     if (LEVEL_ERRORS.length) this.add.text(W / 2, H - 6, `${LEVEL_ERRORS.length} level file(s) skipped: see the browser console`, { ...st, fontSize: '13px', fontStyle: '500', color: '#b5470b' }).setOrigin(0.5, 1);
-    this.tMenu = this.add.text(RX, ROW.c, TOUCH ? '◀ LEVELS' : '◀ LEVELS (ESC)', { ...st, fontSize: TOUCH ? '26px' : '13px', fontStyle: '800', color: '#6b6259',
-      ...(TOUCH ? { backgroundColor: '#e9e2d8', padding: { x: 14, y: 8 } } : {}) })
+    // phones: padding for the finger, no background; the x offset keeps the words in line with the level number above
+    this.tMenu = this.add.text(TOUCH ? RX + 14 : RX, ROW.c, TOUCH ? '◀ LEVELS' : '◀ LEVELS (ESC)', { ...st, fontSize: TOUCH ? '26px' : '13px', fontStyle: '800', color: '#6b6259',
+      ...(TOUCH ? { padding: { x: 14, y: 8 } } : {}) })
       .setOrigin(1, 0).setInteractive({ useHandCursor: true })
       .on('pointerover', () => this.tMenu.setColor('#2b2722')).on('pointerout', () => this.tMenu.setColor('#6b6259'))
       .setVisible(!this.locked);
