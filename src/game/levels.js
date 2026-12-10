@@ -95,6 +95,11 @@ export function fitScreen(scene) {
 export const levelCount = levels => levels.filter(l => !l.tutorial).length;
 export const levelLabel = (levels, i) => (levels[i].tutorial ? 'TUTORIAL' : `LEVEL ${levelCount(levels.slice(0, i + 1))}`);
 
+// The ending screen's totals: best stars and scores over the scored levels (tutorials are not scored)
+export const totals = (levels, best) => levels.filter(l => !l.tutorial).reduce((t, l) => ({
+  stars: t.stars + (best[l.file]?.stars ?? 0), maxStars: t.maxStars + 3, score: t.score + (best[l.file]?.score ?? 0),
+}), { stars: 0, maxStars: 0, score: 0 });
+
 // Fresh runtime copy for one play of a level
 // A dead bucket (RULES.neutral.deadBuckets): neutral colour and a type that is not must-clear and gives no
 // balls (so "normal" and any type the rules file does not list). It never breaks: it stays and only bounces.

@@ -211,8 +211,8 @@ export class Play extends Phaser.Scene {
     this.input.on('wheel', (p, o, dx, dy) => this.cycle(dy > 0 ? 1 : -1));
   }
 
-  // the result screen's NEXT LEVEL button; after the last level it is LEVELS
-  next() { if (this.li + 1 < LEVELS.length) this.goto(this.li + 1); else this.menu(); }
+  // the result screen's NEXT LEVEL button; after the last level it is FINISH, to the ending screen
+  next() { if (this.li + 1 < LEVELS.length) this.goto(this.li + 1); else this.scene.start('ending'); }
   showPrompt() {
     const text = this.lesson ? promptText(this.lesson.current, this.frozen, TOUCH) : '';
     this.tPrompt.setText(text).setVisible(!!text);
@@ -542,7 +542,7 @@ export class Play extends Phaser.Scene {
     this.tSave = button(this, W / 2, H / 2 + (TOUCH ? 316 : 262), 'SAVE PICTURE', TOUCH ? 83 : 51, 0xb7e4a8, 0xd3f2c8);
     const wide = this.tSave.width, half = (wide - gap) / 2;
     this.tRetry = button(this, win ? W / 2 - (half + gap) / 2 : W / 2, by, 'RETRY', size, 0xf4f0ea, WHITE, win ? half : wide);
-    if (win) this.tNext = button(this, W / 2 + (half + gap) / 2, by, this.li + 1 < LEVELS.length ? 'NEXT LEVEL' : 'LEVELS', size, GOLD, 0xffd166, half);
+    if (win) this.tNext = button(this, W / 2 + (half + gap) / 2, by, this.li + 1 < LEVELS.length ? 'NEXT LEVEL' : 'FINISH', size, GOLD, 0xffd166, half);
     this.children.bringToTop(this.tMenu);
     beep(win ? 523 : 160, 0.4, 'triangle', 0.12);
   }
@@ -775,7 +775,8 @@ window.addEventListener('keydown', e => {
   if (e.code === 'Space') { e.preventDefault(); sc.cycle(); }
   else if (/^Digit[1-9]$/.test(e.code)) sc.setColor(+e.code.slice(5));
   else if (e.code === 'KeyR') sc.goto(sc.li);
-  else if (e.code === 'KeyN' && (!sc.locked || (sc.state === 'over' && sc.won))) sc.goto(sc.li + 1);
+  else if (e.code === 'KeyN' && sc.state === 'over' && sc.won) sc.next();   // after the last level: the ending, not the first again
+  else if (e.code === 'KeyN' && !sc.locked) sc.goto(sc.li + 1);
   else if (e.code === 'KeyP' && !sc.locked) sc.goto(sc.li - 1);
   else if (e.code === 'Enter' && !e.repeat) sc.startCharge();
   else if (e.code === 'ArrowLeft' || e.code === 'ArrowRight') { e.preventDefault(); HELD[e.code] = true; }

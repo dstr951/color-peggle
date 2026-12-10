@@ -111,7 +111,8 @@ Levels follow `docs/level-format.md` (build them with `npm run editor`), checked
   plays a short bell-like ping, and each ping is higher than the last: one semitone per hit (up to two octaves), with an extra lift at each
   tier and at the jackpot. A new shot starts again from the low ping. Switched off, the old plain blip plays instead.
 - 10 balls per level. The moving tray at the bottom gives a free ball.
-- **Result screen**: **RETRY**, **NEXT LEVEL** (after a win; **LEVELS** on the last one) and **SAVE PICTURE** buttons.
+- **Result screen**: **RETRY**, **NEXT LEVEL** (after a win; **FINISH** on the last one) and **SAVE PICTURE** buttons.
+- **Ending screen**: **FINISH** shows the total stars and best scores of the levels (tutorials not counted) and a **LEVEL SELECT** button.
 - **Winning**: clear **every** bucket. The level ends the moment the last bucket breaks (the ball does not have to land).
   Out of balls with a bucket left = **LEVEL FAILED**, 0 stars.
 - **Stars**: 1 = every bucket cleared, 2 and 3 = final score (with the leftover-ball bonus) of at least `stars.two` and
