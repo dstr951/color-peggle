@@ -132,7 +132,7 @@ export class Play extends Phaser.Scene {
     this.splashes = new DryingPaint(this, W, H);   // the big splashes have their own layers
     if (RULES.features.pollock && RULES.features.pollockCanvas) this.pollockCanvas();
     const walls = this.add.graphics();
-    for (const L of this.lv.lines)
+    for (const L of this.lv.lines.filter(l => l.type === 'bouncy'))
       walls.lineStyle(R.lineW + 4, 0x000000, 0.12).lineBetween(L.x1 + 2, L.y1 + 3, L.x2 + 2, L.y2 + 3);
     for (const D of this.lv.dots) walls.fillStyle(0x000000, 0.12).fillCircle(D.x + 2, D.y + 3, R.dotR + 2);
     // normal walls are wall.png blocks bent along the wall (wall-art.js); bouncy walls stay a pink line
