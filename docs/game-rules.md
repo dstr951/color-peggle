@@ -145,13 +145,14 @@ The game opens on the level select: one card per playable file in `src/levels/` 
 preview and the best stars and score on this device. Click a card, or use the arrow keys and Enter.
 
 ## Tutorials
-Two levels teach the game by doing (`"tutorial"` in the level file, steps in `src/game/lesson.js`): each step shows one
+Three levels teach the game by doing (`"tutorial"` in the level file, steps in `src/game/lesson.js`): each step shows one
 short line and its own buckets, and nothing moves on until the player does what it asks.
 The line names the control for the device (right-click on a computer, tap on a phone). Once a shot empties the board the
 next step starts at once. Balls never run out, and
 finishing one gives 3 stars (no leftover-ball bonus, no score goals).
 - **basics** (first level): shoot; pick blue; another colour pulls; your own colour pushes; a ringed bucket repaints
   you; hitting a bucket pauses gravity. A browser that has not won it opens straight into it, and the level list stays closed until it is won.
+- **walls** (after level 2): two flat wooden walls, then the same walls turn bouncy (pink), to feel both.
 - **midflight**: the ball stops in the air until you switch to blue, then a step to switch freely.
 
 ## Phones and tablets

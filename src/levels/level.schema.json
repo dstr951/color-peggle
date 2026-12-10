@@ -29,8 +29,8 @@
     "tutorial": {
       "description": "Makes this a tutorial level running the named steps (src/game/lesson.js). Leave out for a normal level.",
       "type": "string",
-      "enum": ["basics", "midflight"],
-      "examples": ["basics", "midflight"]
+      "enum": ["basics", "walls", "midflight"],
+      "examples": ["basics", "walls", "midflight"]
     },
     "pegs": {
       "type": "array",

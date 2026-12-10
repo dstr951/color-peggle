@@ -136,7 +136,8 @@ describe('physics on a curved wall', () => {
   it('a ball dropped on a bowl is caught and stays above it', () => {
     // a bowl: ends at y=400, bottom of the curve at y=500 (control point y=600)
     const lines = toSegments({ x1: 300, y1: 400, x2: 700, y2: 400, cx: 500, cy: 600 }, 0.75);
-    const b = { x: 450, y: 100, vx: 0, vy: 0, color: 0, lowT: null };
+    // dropped from just above the bowl: from much higher it is fast enough to slide up the other side and out
+    const b = { x: 450, y: 300, vx: 0, vy: 0, color: 0, lowT: null };
     let lowest = -Infinity;
     for (let i = 0; i < 60 * 12; i++) {
       step(b, { pegs: [], lines }, 1 / 60, () => false);
