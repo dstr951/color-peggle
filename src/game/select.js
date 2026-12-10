@@ -45,6 +45,8 @@ export class LevelSelect extends Phaser.Scene {
 
     const best = loadBest();
     this.pressed = null;   // the card the pointer went down on; the scene object is reused
+    let armed = false;     // cards take no press at first: a double tap on LEVEL SELECT or LEVELS must not start one
+    this.time.delayedCall(400, () => { armed = true; });
     this.cards = LEVELS.map((lv, i) => {
       const inRow = Math.min(COLS, LEVELS.length - (i - (i % COLS))); // a short last row is centred
       const x = (W - inRow * CW - (inRow - 1) * GAP) / 2 + (i % COLS) * (CW + GAP), y = TOP + Math.floor(i / COLS) * (CH + GAP);
@@ -60,7 +62,7 @@ export class LevelSelect extends Phaser.Scene {
       hit.on('pointerover', () => { if (!TOUCH) this.pick(i); });
       // a tap plays the level; a finger that moved was scrolling the list, not choosing. The press has to start on this
       // card: the release of a click on LEVELS (or ◀ LEVELS) lands here too
-      hit.on('pointerdown', () => { this.pressed = i; });
+      hit.on('pointerdown', () => { if (armed) this.pressed = i; });
       hit.on('pointerup', p => { if (this.pressed === i && Math.abs(p.y - p.downY) < 14 && Math.abs(p.x - p.downX) < 14) this.play(i); });
       return { x, y };
     });

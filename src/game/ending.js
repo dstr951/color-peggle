@@ -27,7 +27,10 @@ export class Ending extends Phaser.Scene {
     text(mid + 108, `TOTAL SCORE ${sum.score.toLocaleString('en')}`, 34, { color: '#6b6259' });
     const done = () => { beep(330, 0.12, 'square', 0.05); this.scene.start('select', { level: LEVELS.length - 1 }); };
     // on the press, not the release: the release of the click on FINISH must not count here
-    button(this, W / 2, mid + 220, 'LEVEL SELECT', TOUCH ? 56 : 40, GOLD, 0xffd166).on('pointerdown', done);
+    // and not at once: a double tap on FINISH must not skip this screen (the buttons overlap on phones)
+    let armed = false;
+    this.time.delayedCall(500, () => { armed = true; });
+    button(this, W / 2, mid + 220, 'LEVEL SELECT', TOUCH ? 56 : 40, GOLD, 0xffd166).on('pointerdown', () => { if (armed) done(); });
     this.input.keyboard.on('keydown', e => {
       if (e.repeat || !['Enter', 'Space', 'Escape'].includes(e.code)) return;
       e.preventDefault(); done();
