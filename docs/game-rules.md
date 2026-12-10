@@ -161,7 +161,7 @@ finishing one gives 3 stars (no leftover-ball bonus, no score goals).
 - The colour buttons are inside the game: tapping one only changes the colour, it never charges or shoots.
 - Shooting: hold a finger to aim (the cannon points at the finger) while the power runs **up and down**
   (`physics.chargeStyle`: 'auto' = bounce on phones, fill on computers; 'fill'; 'bounce'; speed `physics.bounceTime`,
-  0.7 s from empty to full); let go to shoot.
+  1.1 s from empty to full); let go to shoot.
 - ⚙ settings and full screen sit in the bottom right corner; the settings open as a sheet.
 - Level select: 2 big cards a row, drag to scroll, tap to play. No page scroll/zoom/selection under the game;
   sound starts on the first touch; at most 1800 particles alive at once.
