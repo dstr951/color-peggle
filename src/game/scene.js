@@ -25,7 +25,7 @@ const HELD = {}; // arrow keys held down right now
 const PICK = TOUCH ? { x0: 40, dx: 54, y: 168, r: 22 } : { x0: 44, dx: 46, y: 112, r: 19 };
 const colorName = id => (paintRule(id).asset.match(/bucket_(\w+?)_/)?.[1] ?? '').toUpperCase();   // 'RED', 'BLUE'...
 const BRUSH_SCALE = 1;   // the brush pictures are 64×128, handle up, hairs down
-const METER = { dx: 100, scale: 0.75 }; // energy meter: 64×128 pictures, distance right of the brush
+const METER = { along: 10, length: 56, thick: 18 }; // energy meter, lying across the brush: px from the brush's middle toward the hairs (its metal band), size
 const RETURN_S = 0.65;   // seconds the caught ball takes to ride back up to the brush
 // rows inside the frame (24px border + 12px padding): A title, score, balls · B info lines · C colour picker, ◀ LEVELS
 const ROW = TOUCH ? { a: 36, b: 86, c: 114 } : { a: 36, b: 78, c: 100 };
@@ -142,7 +142,7 @@ export class Play extends Phaser.Scene {
     for (const { brush } of Object.values(RULES.paints)) this.textures.get(brush.replace('_0001.png', '')).setFilter(Phaser.Textures.FilterMode.NEAREST);
     this.brush = this.add.image(0, 0, 'brash_blank').setScale(BRUSH_SCALE);
     // the shot's power: the empty meter and, over it, the full one cropped from the top
-    const meterImg = key => { this.textures.get(key).setFilter(Phaser.Textures.FilterMode.NEAREST); return this.add.image(0, 0, key).setScale(METER.scale).setVisible(false); };
+    const meterImg = key => { this.textures.get(key).setFilter(Phaser.Textures.FilterMode.NEAREST); const img = this.add.image(0, 0, key).setVisible(false); return img.setScale(METER.thick / img.width, METER.length / img.height); };   // upright pictures: turned a quarter in draw()
     this.meterBg = meterImg('energy-meter_background');
     this.meterFull = meterImg('energy-meter_full');
     this.fg = this.add.graphics();                // particles over the ball
@@ -660,15 +660,17 @@ export class Play extends Phaser.Scene {
     // aim guide: square dots, longer the harder the charge
     const M = cannon ? this.brush.displayHeight / 2 : 14;   // pivot → tip of the hairs
     if (aiming) { const n = 4 + Math.round(8 * pw); for (let i = 1; i <= n; i++) { const d = M + 8 + i * 20, w = i < 4 ? 6 : 3; g.fillStyle(bc, 0.9 - i * 0.06).fillRect(Math.round(X + c * d - w / 2), Math.round(LY + s * d - w / 2), w, w); } }
-    // charge meter (Gura's energy meter) beside the brush: the colour rises with the power, shaking when full; shown (empty) before the press too
-    const meter = aiming && RULES.features.chargedShot, mx = X + METER.dx + (pw >= 1 ? (Math.sin(T * 60) > 0 ? 2 : -2) : 0);
-    const mh = this.meterFull.height, rows = Math.round(mh * pw);
-    this.meterBg.setVisible(meter).setPosition(mx, LY);
-    this.meterFull.setVisible(meter && rows > 0).setPosition(mx, LY).setCrop(0, mh - rows, this.meterFull.width, rows);
     // the brush, loaded with the ball's colour: hairs point where the shot goes, pulls back while charging
     const rec = -6 * pw;
     this.brush.setTexture(this.brushArt(aiming ? this.color : (b ? b.color : this.color)))
       .setVisible(cannon).setPosition(X + c * rec, LY + s * rec).setRotation(this.aim - Math.PI / 2);
+    // charge meter (Gura's energy meter), only while charging: lies across the brush and turns with it, fills left to right,
+    // shakes when full
+    const meter = this.state === 'charge' && RULES.features.chargedShot, shiver = pw >= 1 ? (Math.sin(T * 60) > 0 ? 2 : -2) : 0;
+    const md = rec + (cannon ? METER.along : -26), mx = X + c * md + s * shiver, my = LY + s * md - c * shiver, turn = this.aim;   // aim = the brush's turn + a quarter
+    const mh = this.meterFull.height, rows = Math.round(mh * pw);
+    this.meterBg.setVisible(meter).setPosition(mx, my).setRotation(turn);
+    this.meterFull.setVisible(meter && rows > 0).setPosition(mx, my).setRotation(turn).setCrop(0, mh - rows, this.meterFull.width, rows);
     this.aimSpr.setVisible(aiming && !cannon).setPosition(X + c * rec, LY + s * rec).setScale(R.ballR * 2.3 / 64);
     if (aiming) this.setArt(this.aimSpr, 'ball', this.color);
     // free-ball catcher at the bottom: catch the ball for a free one
