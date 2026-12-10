@@ -2,7 +2,7 @@
 
 <!-- Project record kept by the one-shot skill. Alon may read it. -->
 
-- **Phase:** Cleanup
+- **Phase:** Delivered
 - **Kind:** Change to existing system
 - **Last updated:** 2026-12-10
 - **Folder:** repository root
@@ -40,7 +40,7 @@
 | # | Given | When | Expect | Kind | Result |
 |---|-------|------|--------|------|--------|
 | E1 | any level won, desktop or phone | result screen shows | RETRY + NEXT LEVEL together are exactly as wide as SAVE PICTURE | main | pass |
-| E2 | a level lost | result screen shows | RETRY alone, as wide as SAVE PICTURE | failure | not run |
+| E2 | a level lost | result screen shows | RETRY alone, as wide as SAVE PICTURE | failure | pass |
 | E3 | touch screen, playing | look at the top frame | `◀ LEVELS` has no box of its own | main | pass |
 | E4 | last level won | result screen shows | the gold button says FINISH | main | pass |
 | E5 | E4 | click FINISH (held like a real click) | ending screen: title, stars x/12, total score, LEVEL SELECT | main | pass |
@@ -64,3 +64,22 @@
 
 - **Started with:** `npm run dev` (a dev server for this folder was already running)
 - **Access:** http://localhost:5173/
+
+## Review results
+
+| ID | Source | Finding | Verdict | Status |
+|----|--------|---------|---------|--------|
+| F1 | cleanup round 1 | Double tap on FINISH skips the ending screen | accept | fixed (LEVEL SELECT arms after 500 ms); round 2 found nothing |
+| F2 | cleanup round 1 | Ending totals not enlarged on phones | reject (style) | - |
+| U1 | user test | NEXT LEVEL overhangs SAVE PICTURE (E1) | real | fixed; edges measured equal on desktop and phone |
+| U2 | user test | Double tap on LEVEL SELECT starts the card behind it | real | fixed (cards arm after 400 ms); checked with simulated clicks |
+
+- **Cleanup verdict:** meets the quality standard. Cleanup round 2 was clean; U1 and U2 were fixed after it and checked by the author only, not re-reviewed.
+- **Independent user test:** E2-E5 and E7-E9 passed; E1 and E6 failed (U1, U2), then fixed.
+- **Final checks:** tests 68/68, levels 7/7, build passed.
+- **Known limitations:** no real phone was used (browser emulation only); the two arming delays have no automated test.
+
+## Decisions for Alon after delivery
+
+- [ ] Show the ending's three big stars as decoration (always gold) instead of by share of stars won? - **Recommended:** no - **Why it matters:** 7 / 12 shows one gold star, which the tester read as a poor result.
+
