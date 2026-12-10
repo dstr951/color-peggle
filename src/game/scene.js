@@ -13,7 +13,7 @@ import { beep, star, disc, dot, snapTo } from './fx.js';
 import { RULES, pegRule, paintRule } from '../game-rules.js';
 import { ComboTone } from './combo-tone.js';
 import { DryingPaint, LINES_DEPTH } from './drying-paint.js';
-import { chains, bendBlock } from './wall-art.js';
+import { addWallImages } from './wall-image.js';
 // Gura's art: assets/bucket_<colour>_0001.png, assets/ball_<colour>_0001.png and assets/brash_<colour>_0001.png (the brush).
 // Which picture a colour ID gets: RULES.paints in src/game-rules.js (the ball uses the ball_ picture of the same colour).
 const ART = Object.fromEntries(Object.entries(
@@ -76,20 +76,21 @@ export class Play extends Phaser.Scene {
     if (ol.texture.key !== name) ol.setTexture(name);
     ol.setVisible(true).setPosition(spr.x, spr.y).setScale(spr.scaleX / base);
   }
-  // one baked picture per wall (a curve counts as one)
-  blockWalls(lines) {
-    const src = this.textures.get('floor').getSourceImage(), read = document.createElement('canvas').getContext('2d');
-    read.canvas.width = src.width; read.canvas.height = src.height;
-    read.drawImage(src, 0, 0);
-    const block = read.getImageData(0, 0, src.width, src.height);
-    chains(lines).forEach((pts, i) => {
-      const art = bendBlock(pts, R.lineW, block), name = `wall_${i}`;
-      if (this.textures.exists(name)) this.textures.remove(name);   // from the level played before
-      const canvas = this.textures.createCanvas(name, art.width, art.height);
-      canvas.context.putImageData(new ImageData(art.data, art.width, art.height), 0, 0);
-      canvas.refresh();
-      this.add.image(art.x, art.y, name).setOrigin(0).setScale(0.5);   // baked at 2x, so the edges stay smooth
-    });
+  // Walls and dots. Normal walls are wall.png blocks bent along the wall (wall-image.js); bouncy walls are a pink line.
+  // Called again when a tutorial step turns the walls into another type.
+  drawWalls() {
+    for (const o of this.wallParts) o.destroy();
+    const walls = this.add.graphics(), bouncy = this.lv.lines.filter(l => l.type === 'bouncy');
+    for (const L of bouncy) walls.lineStyle(R.lineW + 4, 0x000000, 0.12).lineBetween(L.x1 + 2, L.y1 + 3, L.x2 + 2, L.y2 + 3);
+    for (const D of this.lv.dots) walls.fillStyle(0x000000, 0.12).fillCircle(D.x + 2, D.y + 3, R.dotR + 2);
+    for (const L of bouncy) {
+      const c = wallColor(L.type);
+      walls.lineStyle(R.lineW, c, 1).lineBetween(L.x1, L.y1, L.x2, L.y2);
+      walls.fillStyle(c, 1).fillCircle(L.x1, L.y1, R.lineW / 2).fillCircle(L.x2, L.y2, R.lineW / 2);
+    }
+    const wood = addWallImages(this, this.lv.lines.filter(l => l.type !== 'bouncy'), R.lineW, 'wall');
+    for (const D of this.lv.dots) walls.fillStyle(wallColor(D.type), 1).fillCircle(D.x, D.y, R.dotR);
+    this.wallParts = [walls, ...wood];
   }
   init(data) { fitScreen(this); this.li = Phaser.Math.Clamp(data?.level ?? 0, 0, Math.max(0, LEVELS.length - 1)); }
 
@@ -122,6 +123,7 @@ export class Play extends Phaser.Scene {
     // tutorial levels: only the buckets of the steps reached are on the board (this.lv.pegs); the rest wait
     this.lesson = this.lv.tutorial ? new Lesson(this.lv.tutorial) : null;
     this.locked = this.lv.tutorial === 'basics' && !hasWon(this.lv.file);   // first run: no leaving until it is won
+    this.color = this.lesson?.current.firstColor ?? this.color;
     const allPegs = this.lv.pegs;
     this.waiting = this.lesson ? allPegs.filter(p => !this.lesson.shows(p)) : [];
     this.lv.pegs = allPegs.filter(p => !this.waiting.includes(p));
@@ -131,18 +133,8 @@ export class Play extends Phaser.Scene {
     this.paint = this.make.graphics({}, false);
     this.splashes = new DryingPaint(this, W, H);   // the big splashes have their own layers
     if (RULES.features.pollock && RULES.features.pollockCanvas) this.pollockCanvas();
-    const walls = this.add.graphics();
-    for (const L of this.lv.lines.filter(l => l.type === 'bouncy'))
-      walls.lineStyle(R.lineW + 4, 0x000000, 0.12).lineBetween(L.x1 + 2, L.y1 + 3, L.x2 + 2, L.y2 + 3);
-    for (const D of this.lv.dots) walls.fillStyle(0x000000, 0.12).fillCircle(D.x + 2, D.y + 3, R.dotR + 2);
-    // normal walls are wall.png blocks bent along the wall (wall-art.js); bouncy walls stay a pink line
-    for (const L of this.lv.lines.filter(l => l.type === 'bouncy')) {
-      const c = wallColor(L.type);
-      walls.lineStyle(R.lineW, c, 1).lineBetween(L.x1, L.y1, L.x2, L.y2);
-      walls.fillStyle(c, 1).fillCircle(L.x1, L.y1, R.lineW / 2).fillCircle(L.x2, L.y2, R.lineW / 2);
-    }
-    this.blockWalls(this.lv.lines.filter(l => l.type !== 'bouncy'));
-    for (const D of this.lv.dots) walls.fillStyle(wallColor(D.type), 1).fillCircle(D.x, D.y, R.dotR);
+    this.wallParts = [];
+    this.drawWalls();
     this.tray = this.add.image(0, 0, 'palette').setOrigin(0.5, 0).setVisible(false);   // the free-ball catcher: Gura's palette
     this.under = this.add.graphics();             // glows, tethers and ripples under the pegs
     // every peg is Gura's paint bucket in its colour; a dead (empty) bucket is his blank bucket, greyed
@@ -185,7 +177,11 @@ export class Play extends Phaser.Scene {
     // the ball's colour, big, beside the brush: updates when it is picked and whenever a bucket changes it
     this.badgeBase = R.ballR * 2.3 / 64 * 3.4;
     this.badgeOl = this.add.image(0, 0, 'ball_blank').setVisible(false);
-    this.badge = this.add.image(FIELD.x0 + 80, LY, 'ball_blank').setScale(this.badgeBase);
+    this.badge = this.add.image(FIELD.x0 + 80, TOUCH ? LY + 14 : LY, 'ball_blank').setScale(this.badgeBase);
+    this.badgeColor = -1;   // the scene object is reused: paint the new badge, whatever the last level's was
+    const label = this.add.text(this.badge.x, this.badge.y - this.badge.displayHeight / 2 - 2, 'Selected color:', { ...st, fontSize: TOUCH ? '24px' : '16px' })
+      .setOrigin(0.5, 1).setVisible(this.lv.colors > 0);
+    label.x = Math.max(label.x, FIELD.x0 + label.width / 2 + 8);   // phones: the bigger text stays on the board
     if (LEVEL_ERRORS.length) this.add.text(W / 2, H - 6, `${LEVEL_ERRORS.length} level file(s) skipped: see the browser console`, { ...st, fontSize: '13px', fontStyle: '500', color: '#b5470b' }).setOrigin(0.5, 1);
     this.tMenu = this.add.text(RX, ROW.c, TOUCH ? '◀ LEVELS' : '◀ LEVELS (ESC)', { ...st, fontSize: TOUCH ? '26px' : '13px', fontStyle: '800', color: '#6b6259',
       ...(TOUCH ? { backgroundColor: '#e9e2d8', padding: { x: 14, y: 8 } } : {}) })
@@ -236,6 +232,12 @@ export class Play extends Phaser.Scene {
     this.waiting = this.waiting.filter(p => !now.includes(p));
     for (const p of now) { this.lv.pegs.push(p); p.spr.setVisible(true); p.ol.setVisible(true); }
     this.color = this.lesson.current.startColor ?? this.color;
+    const type = this.lesson.current.walls;
+    if (type) { // this step changes what the walls are made of
+      for (const L of this.lv.lines) L.type = type;
+      this.drawWalls();
+      for (const o of this.wallParts) this.children.moveBelow(o, this.tray);   // back under the buckets and the ball
+    }
     this.showPrompt();
     beep(784, 0.18, 'sine', 0.1);
   }
@@ -703,7 +705,7 @@ export class Play extends Phaser.Scene {
     }
     this.drawPickHint(g, T);
     // tutorial: a pulsing ring round the buckets this step asks for
-    if (this.lesson && this.state !== 'over') {
+    if (this.lesson && this.lesson.current.ring !== false && this.state !== 'over') {
       for (const p of this.lv.pegs) {
         if (p.gone || p.step !== this.lesson.n) continue;
         const rr = R.pegR + 18 + 5 * Math.sin(T * 6);

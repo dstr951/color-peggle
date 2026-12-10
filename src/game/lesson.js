@@ -7,6 +7,9 @@
 //   pick+freezeAt the ball stops this many seconds into the flight and waits for that colour, then flies on.
 //   free          the player may pick any colour, before or during the flight.
 //   startColor    the ball gets this colour when the step starts (the first step: when the shot starts).
+//   firstColor    the ball's colour when the level opens; the player can still change it (unlike startColor).
+//   ring: false   no pulsing ring round the step's buckets.
+//   walls         every wall of the level turns into this type ('normal' or 'bouncy') when the step starts.
 // Outside those the colour cannot be picked, so a step cannot be played with the wrong colour.
 // A text is one string, or [computer, phone] where the controls differ.
 export const LESSONS = {
@@ -17,6 +20,10 @@ export const LESSONS = {
     { text: 'YOUR COLOR PUSHES: SHOOT HARD' },
     { text: 'RINGED BUCKETS REPAINT YOU' },
     { text: 'HITTING A BUCKET PAUSES GRAVITY', startColor: 2 },
+  ],
+  walls: [
+    { text: 'WOODEN WALLS SOFTEN THE BOUNCE', firstColor: 2, ring: false, free: true },
+    { text: 'PINK WALLS ARE BOUNCY: TRY THEM', walls: 'bouncy', ring: false, free: true },
   ],
   midflight: [
     { text: 'SHOOT', frozenText: ['RIGHT-CLICK TO TURN BLUE!', 'TAP BLUE!'], pick: 2, startColor: 1, freezeAt: 0.45 },

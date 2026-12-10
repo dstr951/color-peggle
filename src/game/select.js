@@ -6,6 +6,8 @@ import { LEVELS, LEVEL_ERRORS, loadBest, hasWon, levelLabel, fitScreen } from '.
 import { colorOf, wallColor } from './colors.js';
 import { beep, star } from './fx.js';
 import { KEY } from './scene.js';
+import { addWallImages } from './wall-image.js';
+import floorUrl from '../../assets/wall.png';
 
 const WALL = 0xddd6cd, INK = 0x2b2722, GOLD = 0xffb703;
 // phones: 2 big cards a row; computers: 3
@@ -14,6 +16,8 @@ const COLS = TOUCH ? 2 : 3, CW = TOUCH ? 440 : 290, PH = Math.round(CW * AREA.h 
 export class LevelSelect extends Phaser.Scene {
   constructor() { super('select'); }
   init(data) { fitScreen(this); this.sel = Phaser.Math.Clamp(data?.level ?? 0, 0, Math.max(0, LEVELS.length - 1)); }
+
+  preload() { this.load.image('floor', floorUrl); }
 
   create() {
     KEY.scene = null; // the play scene's keys are off here
@@ -43,8 +47,7 @@ export class LevelSelect extends Phaser.Scene {
     this.cards = LEVELS.map((lv, i) => {
       const inRow = Math.min(COLS, LEVELS.length - (i - (i % COLS))); // a short last row is centred
       const x = (W - inRow * CW - (inRow - 1) * GAP) / 2 + (i % COLS) * (CW + GAP), y = TOP + Math.floor(i / COLS) * (CH + GAP);
-      const g = this.add.graphics();
-      this.preview(g, lv, x, y);
+      this.preview(lv, i, x, y);
       this.add.text(x + 12, y + PH + 10, levelLabel(LEVELS, i), { ...st, fontSize: TOUCH ? '26px' : '17px' });
       const b = best[lv.file];
       const sg = this.add.graphics();
@@ -82,12 +85,18 @@ export class LevelSelect extends Phaser.Scene {
   }
 
   // The level drawn small: walls, dots and pegs, scaled from the play area into the card
-  preview(g, lv, x, y) {
+  preview(lv, i, x, y) {
+    let g = this.add.graphics();   // the card; the wooden walls are pictures over it, the rest is drawn over those
     const s = CW / AREA.w, px = v => x + (v - AREA.x) * s, py = v => y + (v - AREA.y) * s;
     g.fillStyle(0x000000, 0.1).fillRoundedRect(x + 3, y + 4, CW, CH, 12);
     g.fillStyle(0xf3eee7, 1).fillRoundedRect(x, y, CW, CH, 12);
     g.fillStyle(0xe6dfd5, 1).fillRoundedRect(x + 6, y + 6, CW - 12, PH - 6, 8);
-    for (const L of lv.lines) g.lineStyle(2.5, wallColor(L.type), 1).lineBetween(px(L.x1), py(L.y1), px(L.x2), py(L.y2));
+    // walls look as in the game: a bouncy one is a pink line, a normal one the wooden picture (a little thicker than
+    // to scale, so it still reads this small)
+    const thick = Math.max(6, R.lineW * s);
+    for (const L of lv.lines.filter(l => l.type === 'bouncy')) g.lineStyle(thick, wallColor(L.type), 1).lineBetween(px(L.x1), py(L.y1), px(L.x2), py(L.y2));
+    addWallImages(this, lv.lines.filter(l => l.type !== 'bouncy').map(L => ({ ...L, x1: px(L.x1), y1: py(L.y1), x2: px(L.x2), y2: py(L.y2) })), thick, `thumb_${i}`, 4);
+    g = this.add.graphics();
     for (const D of lv.dots) g.fillStyle(wallColor(D.type), 1).fillCircle(px(D.x), py(D.y), Math.max(1.5, R.dotR * s));
     for (const p of lv.pegs) {
       g.fillStyle(colorOf(p.color), 1).fillCircle(px(p.x), py(p.y), 4);

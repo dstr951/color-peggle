@@ -106,7 +106,7 @@ export const starScores = pegs => {
 };
 // Stars for a finished level: 0 when it was lost, 1 for clearing every bucket, +1 / +1 for the score thresholds
 export const starsFor = (won, score, th) => (won ? 1 + (score >= th.two ? 1 : 0) + (score >= th.three ? 1 : 0) : 0);
-export const playOf = lv => ({ ...lv, pegs: lv.pegs.map(p => ({ ...p, gone: false, pulse: 0, dead: isDead(p), hp: Math.max(1, pegRule(p.type).hits), cool: 0 })) });
+export const playOf = lv => ({ ...lv, lines: lv.lines.map(L => ({ ...L })), pegs: lv.pegs.map(p => ({ ...p, gone: false, pulse: 0, dead: isDead(p), hp: Math.max(1, pegRule(p.type).hits), cool: 0 })) });
 
 // Best result per level file, kept in localStorage: { [file]: { stars, score } }
 const STORE = 'color-peggle.best';

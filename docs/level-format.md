@@ -34,7 +34,7 @@ To build levels visually, use the level editor: `npm run editor`, then Export th
 | `height` | yes | number > 0 | Height of the level's coordinate space, in level units. |
 | `max_colors` | yes | integer ≥ 0 | Number of colors the level uses. See [Colors](#colors). |
 | `mid_flight_color` | no | boolean | `true`: the player may change the ball's colour while it flies. Left out = only before the shot. |
-| `tutorial` | no | `"basics"` or `"midflight"` | Makes it a tutorial level: it plays the steps of that name in `src/game/lesson.js`, each waiting until the player does what it asks. Balls never run out, and it is shown as TUTORIAL instead of a level number. The `basics` one opens on the first run, until won once. |
+| `tutorial` | no | `"basics"`, `"walls"` or `"midflight"` | Makes it a tutorial level: it plays the steps of that name in `src/game/lesson.js`, each waiting until the player does what it asks. Balls never run out, and it is shown as TUTORIAL instead of a level number. The `basics` one opens on the first run, until won once. |
 | `pegs` | yes | array | Pegs: points the ball collides with. May be empty. |
 | `lines` | yes | array | Lines: walls that block the ball, straight or curved. May be empty. |
 | `dots` | no | array | Dots: small round walls. May be left out or empty. |
