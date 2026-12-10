@@ -33,7 +33,7 @@ export function flatten(l, tolerance = 1) {
 export function toSegments(l, tolerance = 1) {
   const pts = flatten(l, tolerance), out = [];
   for (let i = 1; i < pts.length; i++) {
-    out.push({ x1: pts[i - 1][0], y1: pts[i - 1][1], x2: pts[i][0], y2: pts[i][1], type: l.type });
+    out.push({ x1: pts[i - 1][0], y1: pts[i - 1][1], x2: pts[i][0], y2: pts[i][1], type: l.type, white: l.white });
   }
   return out;
 }

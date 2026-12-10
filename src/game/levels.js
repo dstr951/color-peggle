@@ -14,7 +14,7 @@ const CURVE_TOLERANCE = 0.75; // px: how far the straight pieces of a curved wal
 // Same checks as scripts/validate-levels.js: the shape from level.schema.json (written out here, because the
 // schema library compiles code at runtime, which the browser page may forbid), then Daniel's shared rule checks.
 const num = v => typeof v === 'number' && Number.isFinite(v);
-const KEYS = { top: ['$schema', 'width', 'height', 'max_colors', 'mid_flight_color', 'tutorial', 'pegs', 'lines', 'dots'], peg: ['x', 'y', 'type', 'color', 'step'], line: ['x1', 'y1', 'x2', 'y2', 'cx', 'cy', 'type'], dot: ['x', 'y', 'type'] };
+const KEYS = { top: ['$schema', 'width', 'height', 'max_colors', 'mid_flight_color', 'tutorial', 'pegs', 'lines', 'dots'], peg: ['x', 'y', 'type', 'color', 'step'], line: ['x1', 'y1', 'x2', 'y2', 'cx', 'cy', 'type', 'white'], dot: ['x', 'y', 'type'] };
 const WALL_TYPES = ['normal', 'bouncy'];
 const extra = (o, keys, path, err) => Object.keys(o).forEach(k => { if (!keys.includes(k)) err.push(`${path} must NOT have additional properties '${k}'`); });
 
@@ -46,6 +46,7 @@ export function validate(lv) {
     if (![l.x1, l.y1, l.x2, l.y2].every(num)) err.push(`lines[${i}] needs numeric x1 y1 x2 y2`);
     if ([l.cx, l.cy].some(v => v !== undefined && !num(v))) err.push(`lines[${i}] needs numeric cx and cy`);
     if (l.type !== undefined && !WALL_TYPES.includes(l.type)) err.push(`lines[${i}].type must be one of ${WALL_TYPES.join(', ')}`);
+    if (l.white !== undefined && !['left', 'right'].includes(l.white)) err.push(`lines[${i}].white must be left or right`);
   });
   lv.dots?.forEach((d, i) => {
     if (!d || typeof d !== 'object') return err.push(`dots[${i}] must be object`);
@@ -74,7 +75,7 @@ for (const path of Object.keys(files).sort((a, b) => a.localeCompare(b, 'en', { 
     dots: (lv.dots ?? []).map(d => ({ x: ox + d.x * s, y: oy + d.y * s, type: d.type })),
     // a curved line becomes a chain of short straight walls, so drawing and collision treat every wall alike
     lines: lv.lines.flatMap(l => toSegments({ x1: ox + l.x1 * s, y1: oy + l.y1 * s, x2: ox + l.x2 * s, y2: oy + l.y2 * s,
-      cx: l.cx === undefined ? undefined : ox + l.cx * s, cy: l.cy === undefined ? undefined : oy + l.cy * s, type: l.type }, CURVE_TOLERANCE)),
+      cx: l.cx === undefined ? undefined : ox + l.cx * s, cy: l.cy === undefined ? undefined : oy + l.cy * s, type: l.type, white: l.white }, CURVE_TOLERANCE)),
   });
 }
 

@@ -26,7 +26,7 @@ export const RULES = {
     maxSpeed: 400,        // speed cap, px/s (keeps the ball from passing through pegs)
     ballRadius: 10,        // px
     pegRadius: 13,         // px; the level only gives peg centres
-    wallThickness: 6,      // px; level lines
+    wallThickness: 32,     // px; level lines (also the size of one wall.png block)
     dotRadius: 8,          // px; level dots (small round walls)
     pegBounce: 0.1,        // bounce off a peg: 1 = perfect, 0 = stops dead
     wallBounce: 0.5,       // bounce off level lines and dots of type "normal"

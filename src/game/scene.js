@@ -13,6 +13,7 @@ import { beep, star, disc, dot, snapTo } from './fx.js';
 import { RULES, pegRule, paintRule } from '../game-rules.js';
 import { ComboTone } from './combo-tone.js';
 import { DryingPaint, LINES_DEPTH } from './drying-paint.js';
+import { chains, bendBlock } from './wall-art.js';
 // Gura's art: assets/bucket_<colour>_0001.png, assets/ball_<colour>_0001.png and assets/brash_<colour>_0001.png (the brush).
 // Which picture a colour ID gets: RULES.paints in src/game-rules.js (the ball uses the ball_ picture of the same colour).
 const ART = Object.fromEntries(Object.entries(
@@ -75,6 +76,21 @@ export class Play extends Phaser.Scene {
     if (ol.texture.key !== name) ol.setTexture(name);
     ol.setVisible(true).setPosition(spr.x, spr.y).setScale(spr.scaleX / base);
   }
+  // one baked picture per wall (a curve counts as one)
+  blockWalls(lines) {
+    const src = this.textures.get('floor').getSourceImage(), read = document.createElement('canvas').getContext('2d');
+    read.canvas.width = src.width; read.canvas.height = src.height;
+    read.drawImage(src, 0, 0);
+    const block = read.getImageData(0, 0, src.width, src.height);
+    chains(lines).forEach((pts, i) => {
+      const art = bendBlock(pts, R.lineW, block), name = `wall_${i}`;
+      if (this.textures.exists(name)) this.textures.remove(name);   // from the level played before
+      const canvas = this.textures.createCanvas(name, art.width, art.height);
+      canvas.context.putImageData(new ImageData(art.data, art.width, art.height), 0, 0);
+      canvas.refresh();
+      this.add.image(art.x, art.y, name).setOrigin(0).setScale(0.5);   // baked at 2x, so the edges stay smooth
+    });
+  }
   init(data) { fitScreen(this); this.li = Phaser.Math.Clamp(data?.level ?? 0, 0, Math.max(0, LEVELS.length - 1)); }
 
   create() {
@@ -82,7 +98,8 @@ export class Play extends Phaser.Scene {
     this.tone = new ComboTone();
     const bg = this.add.graphics().setDepth(-2);   // the wall; the stats frame (depth -1) sits on it, everything else over both
     bg.fillStyle(WALL, 1).fillRect(0, 0, W, H);
-    // the wooden floor: the bottom 28 rows of assets/wall.png (its grey bars higher up are left out), 2x, tiled sideways
+    // assets/wall.png: the whole picture is one block of a level's wall lines; its bottom 28 rows alone
+    // are the wooden floor (2x, tiled sideways)
     const floor = this.textures.get('floor');
     floor.setFilter(Phaser.Textures.FilterMode.NEAREST);
     if (!floor.has('boards')) floor.add('boards', 0, 0, 36, 64, 28);
@@ -115,16 +132,17 @@ export class Play extends Phaser.Scene {
     this.splashes = new DryingPaint(this, W, H);   // the big splashes have their own layers
     if (RULES.features.pollock && RULES.features.pollockCanvas) this.pollockCanvas();
     const walls = this.add.graphics();
-    for (const L of this.lv.lines) {
+    for (const L of this.lv.lines)
       walls.lineStyle(R.lineW + 4, 0x000000, 0.12).lineBetween(L.x1 + 2, L.y1 + 3, L.x2 + 2, L.y2 + 3);
+    for (const D of this.lv.dots) walls.fillStyle(0x000000, 0.12).fillCircle(D.x + 2, D.y + 3, R.dotR + 2);
+    // normal walls are wall.png blocks bent along the wall (wall-art.js); bouncy walls stay a pink line
+    for (const L of this.lv.lines.filter(l => l.type === 'bouncy')) {
       const c = wallColor(L.type);
       walls.lineStyle(R.lineW, c, 1).lineBetween(L.x1, L.y1, L.x2, L.y2);
       walls.fillStyle(c, 1).fillCircle(L.x1, L.y1, R.lineW / 2).fillCircle(L.x2, L.y2, R.lineW / 2);
     }
-    for (const D of this.lv.dots) {
-      walls.fillStyle(0x000000, 0.12).fillCircle(D.x + 2, D.y + 3, R.dotR + 2);
-      walls.fillStyle(wallColor(D.type), 1).fillCircle(D.x, D.y, R.dotR);
-    }
+    this.blockWalls(this.lv.lines.filter(l => l.type !== 'bouncy'));
+    for (const D of this.lv.dots) walls.fillStyle(wallColor(D.type), 1).fillCircle(D.x, D.y, R.dotR);
     this.tray = this.add.image(0, 0, 'palette').setOrigin(0.5, 0).setVisible(false);   // the free-ball catcher: Gura's palette
     this.under = this.add.graphics();             // glows, tethers and ripples under the pegs
     // every peg is Gura's paint bucket in its colour; a dead (empty) bucket is his blank bucket, greyed

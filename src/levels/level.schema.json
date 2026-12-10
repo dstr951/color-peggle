@@ -86,7 +86,8 @@
         "y2": { "type": "number" },
         "cx": { "description": "Control point x. With cy, bends the line into a quadratic curve; leave both out for a straight line.", "type": "number" },
         "cy": { "description": "Control point y. Always given together with cx.", "type": "number" },
-        "type": { "$ref": "#/$defs/wallType" }
+        "type": { "$ref": "#/$defs/wallType" },
+        "white": { "description": "Side of the wall picture's white part, as seen walking from (x1, y1) to (x2, y2). Left out: on top. Normal walls only.", "type": "string", "enum": ["left", "right"] }
       },
       "dependentRequired": { "cx": ["cy"], "cy": ["cx"] },
       "additionalProperties": false

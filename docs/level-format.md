@@ -66,6 +66,7 @@ A peg is a point. The level doesn't set its size: the game draws it and decides 
 | `x2`, `y2` | yes | number | End point. Must be a different point from the start. |
 | `cx`, `cy` | no | number | Control point of a curve. Give both or neither. Inside the level, like every point. See [Curves](#curves). |
 | `type` | no | `normal` or `bouncy` | How the ball bounces off it. Left out means `normal`. |
+| `white` | no | `left` or `right` | Which side the white part of the wall picture faces, as seen walking from the start point to the end point. Left out means on top. Only changes the look, and only of `normal` lines. |
 
 Lines have no color.
 

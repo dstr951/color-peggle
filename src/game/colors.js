@@ -13,4 +13,4 @@ export const HUES = Object.values(RULES.paints).filter(p => p.color != null).map
 export const css = n => '#' + n.toString(16).padStart(6, '0');
 
 // Level lines and dots, by type
-export const wallColor = type => (type === 'bouncy' ? 0xd6459b : 0x5a534b);
+export const wallColor = type => (type === 'bouncy' ? 0xd6459b : 0x5b5b5b);
