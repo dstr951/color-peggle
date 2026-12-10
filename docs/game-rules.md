@@ -77,7 +77,8 @@ Levels follow `docs/level-format.md` (build them with `npm run editor`), checked
     across the wall (`feel.skeins`, `feel.skeinLength`), some in black or white (`feel.blackAndWhite`), at full strength over the big
     splashes. The ball's paint trail becomes a thin wobbly drip (`feel.dripAmount`), and the wall can start as a faint drip painting
     (`features.pollockCanvas`).
-- The board is one plain colour, `#ddd6cd`, top to bottom. Paint thrown at it stays: blots, spatter and drips running down.
+- The board is a wall of one plain colour, `#ddd6cd`, with a wooden floor along the bottom
+  (`assets/wall.png`, tiled sideways). Paint thrown at it stays: blots, spatter and drips running down.
 - Most buckets sit faded. Targets (dark ring) and bonus buckets (gold star) glow, and any peg that is pulling or pushing the ball lights up
   (a faint tether for pull, a ripple for push).
 - Particles: `feel.particles` multiplies every particle amount (4 = four times the old amount). Shards are mixed paint

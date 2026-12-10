@@ -3,6 +3,7 @@
 import Phaser from 'phaser';
 import frameUrl from '../../assets/9panel-ui.png';
 import paletteUrl from '../../assets/under-bar.png';
+import floorUrl from '../../assets/wall.png';
 import { R, W, H, HUD_H, LX, LY, BY, FONT, NAME, TOUCH, FIELD, PORTRAIT, UI_H, colorButtons } from './rules.js';
 import { step, pegForce, gravityFactor } from './physics.js';
 import { colorOf, paintOf, wallColor, css, HUES } from './colors.js';
@@ -42,6 +43,7 @@ export class Play extends Phaser.Scene {
   preload() {
     this.load.image('hud_frame', frameUrl);
     this.load.image('palette', paletteUrl);
+    this.load.image('floor', floorUrl);
     for (const [file, url] of Object.entries(ART)) this.load.image(file.replace('_0001.png', ''), url);
     for (const [id, { asset, brush }] of Object.entries(RULES.paints))
       for (const file of [asset, brush]) if (!ART[file]) console.warn(`RULES.paints[${id}]: assets/${file} not found`);
@@ -80,6 +82,11 @@ export class Play extends Phaser.Scene {
     this.tone = new ComboTone();
     const bg = this.add.graphics().setDepth(-2);   // the wall; the stats frame (depth -1) sits on it, everything else over both
     bg.fillStyle(WALL, 1).fillRect(0, 0, W, H);
+    // the wooden floor: the bottom 28 rows of assets/wall.png (its grey bars higher up are left out), 2x, tiled sideways
+    const floor = this.textures.get('floor');
+    floor.setFilter(Phaser.Textures.FilterMode.NEAREST);
+    if (!floor.has('boards')) floor.add('boards', 0, 0, 36, 64, 28);
+    this.add.tileSprite(0, H, W, 56, 'floor', 'boards').setOrigin(0, 1).setTileScale(2).setDepth(-2);
     if (!LEVELS.length) return this.noLevels();
 
     this.lv = playOf(LEVELS[this.li]);
