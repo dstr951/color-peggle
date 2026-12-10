@@ -1,5 +1,6 @@
 // Small presentation helpers: synth sounds, star shapes, and the light pixel look.
 import { RULES } from '../game-rules.js';
+import { FONT } from './rules.js';
 
 let AC = null;
 /** The shared AudioContext, made on first use (null when the browser has none). */
@@ -44,4 +45,18 @@ export function dot(g, x, y, r, color, alpha, s) { // one particle / paint drop
   g.fillStyle(color, alpha);
   if (!s) { g.fillCircle(x, y, r); return; }
   const k = r > 2.6 ? 2 * s : s; g.fillRect(snapTo(x, s) - k / 2, snapTo(y, s) - k / 2, k, k);
+}
+
+// A big rounded button. `width` stretches it (label centred); left out, it fits its label.
+export function button(scene, x, y, label, size, fill, hover, width = 0) {
+  const bg = scene.add.graphics();   // drawn apart from the text: a text background cannot have round corners
+  const pad = { x: Math.round(size * 0.7), y: Math.round(size * 0.4) };
+  const t = scene.add.text(x, y, label, { fontFamily: FONT, fontSize: size + 'px', fontStyle: '800', color: '#2b2722', padding: pad })
+    .setOrigin(0.5);
+  if (width > t.width) { const side = pad.x + (width - t.width) / 2; t.setPadding(side, pad.y, side, pad.y); }
+  t.setInteractive({ useHandCursor: true });   // after the padding, so the whole button takes the click
+  const box = t.getBounds(), paint = c => bg.clear().fillStyle(c, 1).fillRoundedRect(box.x, box.y, box.width, box.height, 10);
+  paint(fill);
+  t.on('pointerover', () => paint(hover)).on('pointerout', () => paint(fill));
+  return t;
 }

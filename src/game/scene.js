@@ -9,7 +9,7 @@ import { step, pegForce, gravityFactor } from './physics.js';
 import { colorOf, paintOf, wallColor, css, HUES } from './colors.js';
 import { LEVELS, LEVEL_ERRORS, playOf, saveBest, hasWon, levelLabel, levelCount, starScores, starsFor, fitScreen } from './levels.js';
 import { Lesson, promptText } from './lesson.js';
-import { beep, star, disc, dot, snapTo } from './fx.js';
+import { beep, star, disc, dot, snapTo, button } from './fx.js';
 import { RULES, pegRule, paintRule } from '../game-rules.js';
 import { ComboTone } from './combo-tone.js';
 import { DryingPaint, LINES_DEPTH } from './drying-paint.js';
@@ -212,16 +212,6 @@ export class Play extends Phaser.Scene {
 
   // the result screen's NEXT LEVEL button; after the last level it is LEVELS
   next() { if (this.li + 1 < LEVELS.length) this.goto(this.li + 1); else this.menu(); }
-  // a big rounded button of the result screen
-  button(x, y, label, size, fill, hover) {
-    const bg = this.add.graphics();   // drawn apart from the text: a text background cannot have round corners
-    const t = this.add.text(x, y, label, { fontFamily: FONT, fontSize: size + 'px', fontStyle: '800', color: '#2b2722', padding: { x: Math.round(size * 0.7), y: Math.round(size * 0.4) } })
-      .setOrigin(0.5).setInteractive({ useHandCursor: true });
-    const box = t.getBounds(), paint = c => bg.clear().fillStyle(c, 1).fillRoundedRect(box.x, box.y, box.width, box.height, 10);
-    paint(fill);
-    t.on('pointerover', () => paint(hover)).on('pointerout', () => paint(fill));
-    return t;
-  }
   showPrompt() {
     const text = this.lesson ? promptText(this.lesson.current, this.frozen, TOUCH) : '';
     this.tPrompt.setText(text).setVisible(!!text);
@@ -546,10 +536,12 @@ export class Play extends Phaser.Scene {
     if (!this.lesson) this.add.text(W / 2, H / 2 + 92, win ? (left ? `+${left.toLocaleString('en')} for ${this.balls} ball(s) left  ·  ` : '') + `★★ at ${this.th.two.toLocaleString('en')}  ·  ★★★ at ${this.th.three.toLocaleString('en')}`
       : `out of balls with ${left_} bucket${left_ === 1 ? '' : 's'} left: clear every bucket to pass  ·  ★★ at ${this.th.two.toLocaleString('en')}  ·  ★★★ at ${this.th.three.toLocaleString('en')}`, { fontFamily: FONT, fontSize: '18px', color: '#b9b4e6' }).setOrigin(0.5);
     this.tMenu.setVisible(true);
-    const by = H / 2 + 158, size = TOUCH ? 48 : 30, dx = TOUCH ? 215 : 135;
-    this.tRetry = this.button(W / 2 - (win ? dx : 0), by, 'RETRY', size, 0xf4f0ea, WHITE);
-    if (win) this.tNext = this.button(W / 2 + dx, by, this.li + 1 < LEVELS.length ? 'NEXT LEVEL' : 'LEVELS', size, GOLD, 0xffd166);
-    this.tSave = this.button(W / 2, H / 2 + 290, 'SAVE PICTURE', TOUCH ? 83 : 51, 0xb7e4a8, 0xd3f2c8);
+    // one column: SAVE PICTURE, and over it RETRY and NEXT LEVEL (or RETRY alone) filling exactly the same width
+    const by = H / 2 + 158, size = TOUCH ? 48 : 30, gap = TOUCH ? 32 : 20;
+    this.tSave = button(this, W / 2, H / 2 + (TOUCH ? 316 : 262), 'SAVE PICTURE', TOUCH ? 83 : 51, 0xb7e4a8, 0xd3f2c8);
+    const wide = this.tSave.width, half = (wide - gap) / 2;
+    this.tRetry = button(this, win ? W / 2 - (half + gap) / 2 : W / 2, by, 'RETRY', size, 0xf4f0ea, WHITE, win ? half : wide);
+    if (win) this.tNext = button(this, W / 2 + (half + gap) / 2, by, this.li + 1 < LEVELS.length ? 'NEXT LEVEL' : 'LEVELS', size, GOLD, 0xffd166, half);
     this.children.bringToTop(this.tMenu);
     beep(win ? 523 : 160, 0.4, 'triangle', 0.12);
   }
