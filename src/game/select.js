@@ -44,6 +44,7 @@ export class LevelSelect extends Phaser.Scene {
     }
 
     const best = loadBest();
+    this.pressed = null;   // the card the pointer went down on; the scene object is reused
     this.cards = LEVELS.map((lv, i) => {
       const inRow = Math.min(COLS, LEVELS.length - (i - (i % COLS))); // a short last row is centred
       const x = (W - inRow * CW - (inRow - 1) * GAP) / 2 + (i % COLS) * (CW + GAP), y = TOP + Math.floor(i / COLS) * (CH + GAP);
@@ -57,8 +58,10 @@ export class LevelSelect extends Phaser.Scene {
         { ...st, fontSize: TOUCH ? '20px' : '13px', fontStyle: '500', color: '#6b6259' }).setOrigin(1, 0.5);
       const hit = this.add.zone(x, y, CW, CH).setOrigin(0).setInteractive({ useHandCursor: true });
       hit.on('pointerover', () => { if (!TOUCH) this.pick(i); });
-      // a tap plays the level; a finger that moved was scrolling the list, not choosing
-      hit.on('pointerup', p => { if (Math.abs(p.y - p.downY) < 14 && Math.abs(p.x - p.downX) < 14) this.play(i); });
+      // a tap plays the level; a finger that moved was scrolling the list, not choosing. The press has to start on this
+      // card: the release of a click on LEVELS (or ◀ LEVELS) lands here too
+      hit.on('pointerdown', () => { this.pressed = i; });
+      hit.on('pointerup', p => { if (this.pressed === i && Math.abs(p.y - p.downY) < 14 && Math.abs(p.x - p.downX) < 14) this.play(i); });
       return { x, y };
     });
     // scroll when there are more levels than fit on the screen
@@ -80,7 +83,7 @@ export class LevelSelect extends Phaser.Scene {
       else if (k === 'ArrowLeft') this.pick(Math.max(0, this.sel - 1));
       else if (k === 'ArrowDown') this.pick(Math.min(n - 1, this.sel + COLS));
       else if (k === 'ArrowUp') this.pick(Math.max(0, this.sel - COLS));
-      else if (k === 'Enter' || k === 'Space') { e.preventDefault(); this.play(this.sel); }
+      else if ((k === 'Enter' || k === 'Space') && !e.repeat) { e.preventDefault(); this.play(this.sel); }
     });
   }
 
